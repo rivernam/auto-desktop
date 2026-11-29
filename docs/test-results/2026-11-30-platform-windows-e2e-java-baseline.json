@@ -1,0 +1,601 @@
+{
+  "command": [
+    "java",
+    "-XX:+UseSerialGC",
+    "-Xms16m",
+    "-jar",
+    "target/platform-baseline-java.jar"
+  ],
+  "smoke": {
+    "denied": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    },
+    "invalidRegion": {
+      "code": "INVALID_REQUEST",
+      "message": "Invalid width."
+    },
+    "invalidTimeout": {
+      "code": "INVALID_REQUEST",
+      "message": "Invalid timeoutMs."
+    },
+    "incompatibleFields": {
+      "code": "INVALID_REQUEST",
+      "message": "Unexpected capture request field."
+    },
+    "missingCapture": {
+      "code": "CAPTURE_NOT_FOUND",
+      "message": "Capture is absent or expired."
+    },
+    "windowDenied": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    },
+    "windowOnly": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    }
+  },
+  "endToEnd": {
+    "topology": {
+      "virtualBounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "monitors": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "monitorId": "\\\\.\\DISPLAY1",
+          "primary": true
+        }
+      ]
+    },
+    "rows": [
+      {
+        "width": 640,
+        "height": 360,
+        "format": "bgrx",
+        "samples": [
+          {
+            "captureMicros": 13091,
+            "encodeMicros": 1,
+            "metadataMicros": 14144,
+            "transferMicros": 18908,
+            "totalMicros": 33052,
+            "bytes": 921600
+          },
+          {
+            "captureMicros": 16906,
+            "encodeMicros": 2,
+            "metadataMicros": 17874,
+            "transferMicros": 17667,
+            "totalMicros": 35542,
+            "bytes": 921600
+          },
+          {
+            "captureMicros": 9787,
+            "encodeMicros": 1,
+            "metadataMicros": 10723,
+            "transferMicros": 17048,
+            "totalMicros": 27771,
+            "bytes": 921600
+          },
+          {
+            "captureMicros": 16334,
+            "encodeMicros": 2,
+            "metadataMicros": 17716,
+            "transferMicros": 20338,
+            "totalMicros": 38055,
+            "bytes": 921600
+          },
+          {
+            "captureMicros": 10477,
+            "encodeMicros": 2,
+            "metadataMicros": 11557,
+            "transferMicros": 19381,
+            "totalMicros": 30938,
+            "bytes": 921600
+          }
+        ],
+        "before": {
+          "workingSetBytes": 80486400,
+          "privateBytes": 71901184,
+          "handles": 401,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 0.796875
+        },
+        "after": {
+          "workingSetBytes": 88358912,
+          "privateBytes": 76468224,
+          "handles": 401,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 1.0
+        },
+        "percentilesMicros": {
+          "captureMicros": {
+            "p50": 13091,
+            "p95": 16906,
+            "p99": 16906
+          },
+          "encodeMicros": {
+            "p50": 2,
+            "p95": 2,
+            "p99": 2
+          },
+          "metadataMicros": {
+            "p50": 14144,
+            "p95": 17874,
+            "p99": 17874
+          },
+          "transferMicros": {
+            "p50": 18908,
+            "p95": 20338,
+            "p99": 20338
+          },
+          "totalMicros": {
+            "p50": 33052,
+            "p95": 38055,
+            "p99": 38055
+          }
+        }
+      },
+      {
+        "width": 640,
+        "height": 360,
+        "format": "png",
+        "samples": [
+          {
+            "captureMicros": 19207,
+            "encodeMicros": 10910,
+            "metadataMicros": 31116,
+            "transferMicros": 835,
+            "totalMicros": 31952,
+            "bytes": 19928
+          },
+          {
+            "captureMicros": 19822,
+            "encodeMicros": 5663,
+            "metadataMicros": 26435,
+            "transferMicros": 804,
+            "totalMicros": 27239,
+            "bytes": 19930
+          },
+          {
+            "captureMicros": 9491,
+            "encodeMicros": 6597,
+            "metadataMicros": 16992,
+            "transferMicros": 747,
+            "totalMicros": 17739,
+            "bytes": 19930
+          },
+          {
+            "captureMicros": 7230,
+            "encodeMicros": 4963,
+            "metadataMicros": 12993,
+            "transferMicros": 550,
+            "totalMicros": 13544,
+            "bytes": 19930
+          },
+          {
+            "captureMicros": 11974,
+            "encodeMicros": 4620,
+            "metadataMicros": 17430,
+            "transferMicros": 739,
+            "totalMicros": 18169,
+            "bytes": 19931
+          }
+        ],
+        "before": {
+          "workingSetBytes": 91676672,
+          "privateBytes": 78880768,
+          "handles": 408,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 1.09375
+        },
+        "after": {
+          "workingSetBytes": 91340800,
+          "privateBytes": 78327808,
+          "handles": 408,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 1.265625
+        },
+        "percentilesMicros": {
+          "captureMicros": {
+            "p50": 11974,
+            "p95": 19822,
+            "p99": 19822
+          },
+          "encodeMicros": {
+            "p50": 5663,
+            "p95": 10910,
+            "p99": 10910
+          },
+          "metadataMicros": {
+            "p50": 17430,
+            "p95": 31116,
+            "p99": 31116
+          },
+          "transferMicros": {
+            "p50": 747,
+            "p95": 835,
+            "p99": 835
+          },
+          "totalMicros": {
+            "p50": 18169,
+            "p95": 31952,
+            "p99": 31952
+          }
+        }
+      },
+      {
+        "width": 640,
+        "height": 360,
+        "format": "jpeg",
+        "samples": [
+          {
+            "captureMicros": 18181,
+            "encodeMicros": 18602,
+            "metadataMicros": 38022,
+            "transferMicros": 808,
+            "totalMicros": 38831,
+            "bytes": 21305
+          },
+          {
+            "captureMicros": 15736,
+            "encodeMicros": 4368,
+            "metadataMicros": 20963,
+            "transferMicros": 731,
+            "totalMicros": 21694,
+            "bytes": 21301
+          },
+          {
+            "captureMicros": 24690,
+            "encodeMicros": 4190,
+            "metadataMicros": 29765,
+            "transferMicros": 690,
+            "totalMicros": 30456,
+            "bytes": 21300
+          },
+          {
+            "captureMicros": 11239,
+            "encodeMicros": 4136,
+            "metadataMicros": 16311,
+            "transferMicros": 696,
+            "totalMicros": 17008,
+            "bytes": 21302
+          },
+          {
+            "captureMicros": 10319,
+            "encodeMicros": 11054,
+            "metadataMicros": 22382,
+            "transferMicros": 781,
+            "totalMicros": 23164,
+            "bytes": 21302
+          }
+        ],
+        "before": {
+          "workingSetBytes": 94154752,
+          "privateBytes": 79282176,
+          "handles": 413,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 1.328125
+        },
+        "after": {
+          "workingSetBytes": 94085120,
+          "privateBytes": 79405056,
+          "handles": 409,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 1.5
+        },
+        "percentilesMicros": {
+          "captureMicros": {
+            "p50": 15736,
+            "p95": 24690,
+            "p99": 24690
+          },
+          "encodeMicros": {
+            "p50": 4368,
+            "p95": 18602,
+            "p99": 18602
+          },
+          "metadataMicros": {
+            "p50": 22382,
+            "p95": 38022,
+            "p99": 38022
+          },
+          "transferMicros": {
+            "p50": 731,
+            "p95": 808,
+            "p99": 808
+          },
+          "totalMicros": {
+            "p50": 23164,
+            "p95": 38831,
+            "p99": 38831
+          }
+        }
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "format": "bgrx",
+        "samples": [
+          {
+            "captureMicros": 40975,
+            "encodeMicros": 9,
+            "metadataMicros": 42045,
+            "transferMicros": 147807,
+            "totalMicros": 189853,
+            "bytes": 8294400
+          },
+          {
+            "captureMicros": 33344,
+            "encodeMicros": 6,
+            "metadataMicros": 34664,
+            "transferMicros": 156495,
+            "totalMicros": 191160,
+            "bytes": 8294400
+          },
+          {
+            "captureMicros": 35082,
+            "encodeMicros": 4,
+            "metadataMicros": 36134,
+            "transferMicros": 173086,
+            "totalMicros": 209220,
+            "bytes": 8294400
+          },
+          {
+            "captureMicros": 27188,
+            "encodeMicros": 12,
+            "metadataMicros": 28253,
+            "transferMicros": 145179,
+            "totalMicros": 173432,
+            "bytes": 8294400
+          },
+          {
+            "captureMicros": 34608,
+            "encodeMicros": 4,
+            "metadataMicros": 35718,
+            "transferMicros": 150012,
+            "totalMicros": 185730,
+            "bytes": 8294400
+          }
+        ],
+        "before": {
+          "workingSetBytes": 101330944,
+          "privateBytes": 88715264,
+          "handles": 410,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 1.609375
+        },
+        "after": {
+          "workingSetBytes": 125722624,
+          "privateBytes": 107159552,
+          "handles": 407,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 2.21875
+        },
+        "percentilesMicros": {
+          "captureMicros": {
+            "p50": 34608,
+            "p95": 40975,
+            "p99": 40975
+          },
+          "encodeMicros": {
+            "p50": 6,
+            "p95": 12,
+            "p99": 12
+          },
+          "metadataMicros": {
+            "p50": 35718,
+            "p95": 42045,
+            "p99": 42045
+          },
+          "transferMicros": {
+            "p50": 150012,
+            "p95": 173086,
+            "p99": 173086
+          },
+          "totalMicros": {
+            "p50": 189853,
+            "p95": 209220,
+            "p99": 209220
+          }
+        }
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "format": "png",
+        "samples": [
+          {
+            "captureMicros": 36863,
+            "encodeMicros": 51853,
+            "metadataMicros": 89648,
+            "transferMicros": 3777,
+            "totalMicros": 93426,
+            "bytes": 254782
+          },
+          {
+            "captureMicros": 26990,
+            "encodeMicros": 49028,
+            "metadataMicros": 77041,
+            "transferMicros": 3356,
+            "totalMicros": 80398,
+            "bytes": 254908
+          },
+          {
+            "captureMicros": 29476,
+            "encodeMicros": 51015,
+            "metadataMicros": 81406,
+            "transferMicros": 2743,
+            "totalMicros": 84150,
+            "bytes": 254850
+          },
+          {
+            "captureMicros": 27623,
+            "encodeMicros": 50075,
+            "metadataMicros": 78626,
+            "transferMicros": 3012,
+            "totalMicros": 81638,
+            "bytes": 254850
+          },
+          {
+            "captureMicros": 30657,
+            "encodeMicros": 51692,
+            "metadataMicros": 83411,
+            "transferMicros": 5407,
+            "totalMicros": 88819,
+            "bytes": 254866
+          }
+        ],
+        "before": {
+          "workingSetBytes": 125419520,
+          "privateBytes": 107118592,
+          "handles": 407,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 2.40625
+        },
+        "after": {
+          "workingSetBytes": 125898752,
+          "privateBytes": 106418176,
+          "handles": 407,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 2.90625
+        },
+        "percentilesMicros": {
+          "captureMicros": {
+            "p50": 29476,
+            "p95": 36863,
+            "p99": 36863
+          },
+          "encodeMicros": {
+            "p50": 51015,
+            "p95": 51853,
+            "p99": 51853
+          },
+          "metadataMicros": {
+            "p50": 81406,
+            "p95": 89648,
+            "p99": 89648
+          },
+          "transferMicros": {
+            "p50": 3356,
+            "p95": 5407,
+            "p99": 5407
+          },
+          "totalMicros": {
+            "p50": 84150,
+            "p95": 93426,
+            "p99": 93426
+          }
+        }
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "format": "jpeg",
+        "samples": [
+          {
+            "captureMicros": 28675,
+            "encodeMicros": 41452,
+            "metadataMicros": 71250,
+            "transferMicros": 3681,
+            "totalMicros": 74932,
+            "bytes": 196769
+          },
+          {
+            "captureMicros": 36872,
+            "encodeMicros": 44768,
+            "metadataMicros": 82783,
+            "transferMicros": 4063,
+            "totalMicros": 86846,
+            "bytes": 196870
+          },
+          {
+            "captureMicros": 32019,
+            "encodeMicros": 52147,
+            "metadataMicros": 85546,
+            "transferMicros": 3039,
+            "totalMicros": 88586,
+            "bytes": 196814
+          },
+          {
+            "captureMicros": 29058,
+            "encodeMicros": 60832,
+            "metadataMicros": 90969,
+            "transferMicros": 4145,
+            "totalMicros": 95114,
+            "bytes": 196841
+          },
+          {
+            "captureMicros": 31046,
+            "encodeMicros": 50019,
+            "metadataMicros": 82150,
+            "transferMicros": 2627,
+            "totalMicros": 84777,
+            "bytes": 196858
+          }
+        ],
+        "before": {
+          "workingSetBytes": 126021632,
+          "privateBytes": 106418176,
+          "handles": 407,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 2.96875
+        },
+        "after": {
+          "workingSetBytes": 126615552,
+          "privateBytes": 106942464,
+          "handles": 407,
+          "gdiObjects": 0,
+          "userObjects": 1,
+          "cpuSeconds": 3.40625
+        },
+        "percentilesMicros": {
+          "captureMicros": {
+            "p50": 31046,
+            "p95": 36872,
+            "p99": 36872
+          },
+          "encodeMicros": {
+            "p50": 50019,
+            "p95": 60832,
+            "p99": 60832
+          },
+          "metadataMicros": {
+            "p50": 82783,
+            "p95": 90969,
+            "p99": 90969
+          },
+          "transferMicros": {
+            "p50": 3681,
+            "p95": 4145,
+            "p99": 4145
+          },
+          "totalMicros": {
+            "p50": 86846,
+            "p95": 95114,
+            "p99": 95114
+          }
+        }
+      }
+    ]
+  }
+}

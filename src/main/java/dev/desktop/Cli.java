@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.sun.jna.Platform;
 import com.sun.jna.platform.win32.Kernel32;
 import dev.desktop.protocol.Utf8Frames;
 import java.io.FileDescriptor;
@@ -32,7 +33,7 @@ public final class Cli {
     private static Set<String> operations() {
         Set<String> names = new HashSet<>(Set.of("getCapabilities", "listWindows", "snapshot",
                 "findElement", "getElementInfo", "invoke", "setValue", "defaultAction", "select",
-                "listCaptureMonitors", "captureScreen", "readCapture"));
+                "listCaptureMonitors", "captureScreen", "readCapture", "releaseCapture"));
         names.addAll(InputRequest.OPERATIONS.keySet());
         return Set.copyOf(names);
     }
@@ -61,6 +62,9 @@ public final class Cli {
 
     static int run(String[] args, InputStream input, OutputStream output, Supplier<InputDriver> inputDriver)
             throws IOException {
+        // The Linux CLI uses JNA for X11. ImageIO only needs the off-screen AWT implementation.
+        if (Platform.isLinux() && System.getProperty("java.awt.headless") == null)
+            System.setProperty("java.awt.headless", "true");
         Map<Integer, Instant> allowedPids = new HashMap<>();
         Set<Integer> trustedMsaaPids = new HashSet<>();
         Set<String> allowedActions = new HashSet<>();
@@ -80,7 +84,8 @@ public final class Cli {
                 String value = args[i + 1];
                 switch (args[i]) {
                     case "--backend": {
-                        if (backend != null || !Set.of("jna", "jab", "msaa", "powershell", Agent.MULTI).contains(value))
+                        if (backend != null || !Set.of("jna", "jab", "msaa", "powershell", "x11", Agent.MULTI).contains(value)
+                                || ("x11".equals(value) && !Platform.isLinux()))
                             throw new IllegalArgumentException("Unknown or repeated backend.");
                         backend = value;
                         break;
@@ -141,7 +146,7 @@ public final class Cli {
             System.err.println("Usage: java -jar desktop-agent.jar [--allow-pid PID] "
                     + "[--allow-action invoke|setValue|defaultAction|select|pointer|keyboard|activate|clipboard] "
                     + "[--allow-capture desktop|window] "
-                    + "[--backend jna|jab|msaa|multi|powershell OR --csharp-worker ABSOLUTE_EXE_PATH] "
+                    + "[--backend jna|jab|msaa|multi|powershell|x11 OR --csharp-worker ABSOLUTE_EXE_PATH] "
                     + "[--jab-dll ABSOLUTE_DLL_PATH] [--trust-msaa-identity PID]");
             System.err.println("Each allowed PID must identify a running process with a readable start time.");
             System.err.println("The optional C# worker path must identify an existing .exe.");
@@ -152,7 +157,9 @@ public final class Cli {
         try (Agent agent = (selected == null ? Agent.multi(DesktopAdapters.multi(trustedMsaa), allowedProcess, allowedActions)
                 : new Agent(DesktopAdapters.label(worker, backend), selected, allowedProcess, allowedActions))
                 .withInput(physicalInput ? inputDriver.get() : null)
-                .withScreenCapture(new ScreenCaptureSession(capturePermissions, allowedProcess))) {
+                .withInputWindowValidator(Platform.isWindows() ? WindowsInputDriver::validateId : null)
+                .withScreenCapture(new ScreenCaptureSession(capturePermissions, allowedProcess,
+                        Platform.isLinux() ? new LinuxScreenCapture() : new WindowsScreenCapture()))) {
             long sequence = 0;
             while (true) {
                 String frame;

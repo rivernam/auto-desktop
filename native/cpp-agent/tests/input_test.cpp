@@ -37,7 +37,7 @@ public:
     InputStatus state;
     Bounds rect{100, 200, 400, 300};
     std::optional<Bounds> client;
-    std::vector<std::uint16_t> keys;
+    std::vector<Key> keys;
     std::vector<InputCommand> commands;
     std::function<void(const InputCommand&, const InputGate&)> script;
     std::atomic<int> performs{0};
@@ -54,12 +54,12 @@ public:
         state.monitors = 2;
     }
     InputStatus status() override { return state; }
-    Bounds windowRect(std::uint32_t window, int pid) override {
-        if (window != 42 || pid != 123) throw Error("WINDOW_NOT_FOUND", "Missing window.");
+    Bounds windowRect(const std::string& window, int pid) override {
+        if (window != "42" || pid != 123) throw Error("WINDOW_NOT_FOUND", "Missing window.");
         return rect;
     }
-    std::optional<Bounds> clientRect(std::uint32_t, int) override { return client; }
-    std::vector<std::uint16_t> held() override { return keys; }
+    std::optional<Bounds> clientRect(const std::string&, int) override { return client; }
+    std::vector<Key> held() override { return keys; }
     InputOutcome perform(const InputCommand& command, const InputGate& gate) override {
         ++performs;
         thread = std::this_thread::get_id();
@@ -161,12 +161,11 @@ void parsing() {
           "positive PID");
     check(parse({{"windowId", "42"}, {"processId", "123"}, {"point", screen(1, 2)}}, InputOp::pointerMove)
           == "INVALID_REQUEST", "integer PID");
-    check(parse({{"windowId", "0x2A"}, {"processId", 123}}, InputOp::activateWindow) == "INVALID_REQUEST", "decimal ID");
+    check(parse({{"windowId", ""}, {"processId", 123}}, InputOp::activateWindow) == "INVALID_REQUEST", "nonempty ID");
     check(parse({{"windowId", 42}, {"processId", 123}}, InputOp::activateWindow) == "INVALID_REQUEST", "string ID");
     check(parse({{"windowId", std::string(257, '1')}, {"processId", 123}}, InputOp::activateWindow) == "INVALID_REQUEST",
           "ID length");
-    check(parseWindowId("42") == 42 && parseWindowId("-1") == 0xFFFFFFFFu && parseWindowId("4294967296") == 0
-          && parseWindowId("-2147483649") == 0 && parseWindowId(std::string(256, '9')) == 0, "window ID values");
+    check(parseInputCommand({{"windowId", "x11:42"}, {"processId", 123}}, InputOp::activateWindow).window == "x11:42", "opaque ID");
     check(parse(with({{"point", screen(1, 2)}, {"button", "x1"}}), InputOp::pointerClick) == "INVALID_REQUEST", "button");
     check(parse(with({{"point", screen(1, 2)}, {"clicks", 3}}), InputOp::pointerClick) == "INVALID_REQUEST", "clicks");
     const auto click = parseInputCommand(with({{"point", screen(1, 2)}, {"button", "middle"}, {"clicks", 2}}),
@@ -221,25 +220,24 @@ void parsing() {
 
 void keys() {
     const auto key = [](const char* name) { return parseKeyName(name); };
-    check(key("a")->vk == 'A' && key("Z")->vk == 'Z' && key("7")->vk == '7', "letters and digits");
-    check(key("f1")->vk == 0x70 && key("F24")->vk == 0x87 && !key("F25") && !key("F0") && !key("F01"), "function keys");
-    check(key("NumPad0")->vk == 0x60 && key("numpad9")->vk == 0x69 && !key("NumPad10"), "keypad");
-    check(key("esc")->vk == 0x1B && key("Escape")->vk == 0x1B && key("DEL")->vk == 0x2E, "aliases");
-    for (const char* extended : {"Insert", "Delete", "Home", "End", "PageUp", "PageDown", "Left", "Right", "Up", "Down",
-                                 "Divide", "Apps"})
-        check(key(extended)->extended, std::string("extended ") + extended);
-    for (const char* plain : {"Enter", "Tab", "Space", "Backspace", "Multiply", "Add", "Subtract", "Decimal", "A",
-                              "Shift", "Ctrl", "Control", "Alt", "NumPad5"})
-        check(key(plain) && !key(plain)->extended, std::string("not extended ") + plain);
+    check(key("a")->name == "a" && key("Z")->name == "z" && key("7")->name == "7", "letters and digits");
+    check(key("f1")->name == "f1" && key("F24")->name == "f24" && !key("F25") && !key("F0") && !key("F01"),
+          "function keys");
+    check(key("NumPad0")->name == "numpad0" && key("numpad9")->name == "numpad9" && !key("NumPad10"), "keypad");
+    check(key("esc")->name == "escape" && key("Escape")->name == "escape" && key("DEL")->name == "delete", "aliases");
+    for (const char* named : {"Insert", "Delete", "Home", "End", "PageUp", "PageDown", "Left", "Right", "Up", "Down",
+                             "Divide", "Apps", "Enter", "Tab", "Space", "Backspace", "Multiply", "Add", "Subtract",
+                             "Decimal", "A", "Shift", "Ctrl", "Control", "Alt", "NumPad5"})
+        check(key(named).has_value(), std::string("named key ") + named);
     for (const char* refused : {"Win", "LWin", "RWin", "Windows", "CapsLock", "NumLock", "ScrollLock", "PrintScreen",
                                 "Snapshot", "Pause", "LShift", "RControl"})
         check(!key(refused), std::string("refused ") + refused);
     const auto chord = parseChord("Ctrl+Shift+K");
-    check(chord.modifiers.size() == 2 && chord.modifiers[0].vk == vk::control && chord.modifiers[1].vk == vk::shift
-          && chord.key.vk == 'K', "chord order");
-    check(parseChord("shift").modifiers.empty() && parseChord("shift").key.vk == vk::shift, "lone modifier");
-    check(parseChord("Ctrl+Alt").key.vk == vk::alt, "modifiers only");
-    check(parseChord("Esc").key.vk == vk::escape && parseChord("Shift+Tab").key.vk == vk::tab, "allowed Esc and Tab");
+    check(chord.modifiers.size() == 2 && chord.modifiers[0].name == "ctrl" && chord.modifiers[1].name == "shift"
+          && chord.key.name == "k", "chord order");
+    check(parseChord("shift").modifiers.empty() && parseChord("shift").key.name == "shift", "lone modifier");
+    check(parseChord("Ctrl+Alt").key.name == "alt", "modifiers only");
+    check(parseChord("Esc").key.name == "escape" && parseChord("Shift+Tab").key.name == "tab", "allowed Esc and Tab");
     for (const char* bad : {"Alt+Tab", "alt+esc", "Ctrl+Esc", "Ctrl+Shift+Esc", "Ctrl+Alt+Tab", "Win+R", "K+Ctrl",
                             "Ctrl+Ctrl+K", "Ctrl++", "+K", "Ctrl+", "Ctrl+A+B", "Shift+Shift", "Ctrl+CapsLock"})
         check(code([&] { parseChord(bad); }) == "INVALID_REQUEST", std::string("refused chord ") + bad);
@@ -389,7 +387,7 @@ void keyboard() {
           "keyboard result " + pressed.dump());
     error(send(agent, "keyPress", with({{"keys", "Alt+Tab"}}), "k2"), "INVALID_REQUEST");
     // A held modifier joins the chord.
-    driver.keys = {vk::alt};
+    driver.keys = {Key{"alt"}};
     error(send(agent, "keyPress", with({{"keys", "Tab"}}), "k3"), "INVALID_REQUEST");
     error(send(agent, "keyDown", with({{"key", "Esc"}}), "k4"), "INVALID_REQUEST");
     error(send(agent, "typeText", with({{"text", "a\tb"}}), "k5"), "INVALID_REQUEST");
@@ -400,7 +398,7 @@ void keyboard() {
         const auto typed = send(agent, "typeText", with({{"text", "a"}, {"method", method}}), method);
         check(typed.at("ok") == true && typed.at("result").at("method") == method, "selected text method");
     }
-    driver.keys = {vk::control};
+    driver.keys = {Key{"ctrl"}};
     error(send(agent, "keyPress", with({{"keys", "Esc"}}), "k7"), "INVALID_REQUEST");
     check(send(agent, "keyUp", with({{"key", "Ctrl"}}), "k8").at("ok") == true, "keyUp of a held key");
     error(send(agent, "pointerMove", with({{"point", screen(1, 1)}}), "k9"), "PERMISSION_DENIED");
@@ -418,7 +416,7 @@ void elements() {
                                        {"effectVerified", false}, {"events", 3}, {"point", {{"x", 200}, {"y", 260}}},
                                        {"backend", "UIA"}, {"boundsMapping", "physical"}}, "click result " + clicked.dump());
     const auto& command = driver.commands.back();
-    check(command.op == InputOp::pointerClick && command.window == 42 && command.processId == 123
+    check(command.op == InputOp::pointerClick && command.window == "42" && command.processId == 123
           && command.point.space == Space::screen, "element click becomes a screen click");
     error(send(agent, "clickElement", {{"ref", ref}}, "c1"), "DUPLICATE_COMMAND");
     error(send(agent, "clickElement", {{"ref", "nope"}}, "c2"), "STALE_REFERENCE");

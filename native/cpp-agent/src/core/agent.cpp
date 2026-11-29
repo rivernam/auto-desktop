@@ -347,23 +347,23 @@ Json Agent::physical(const Json& request, const std::string& id, InputOp op, Req
         index = resolve(command.ref);
         const auto& target = current().capture.elements[index];
         command.processId = target.pid;
-        try {
-            command.window = parseWindowId(current().window);
-        } catch (const Error&) {
-            command.window = 0;
-        }
+        command.window = current().window;
     } else if (isKeyboard(op) && op != InputOp::keyUp) {
         // Keys held through keyDown combine with this request. Alt held and Tab typed is still Alt+Tab.
-        std::set<std::uint16_t> modifiers;
+        std::set<std::string> modifiers;
         if (input_.driver) {
-            for (const auto code : input_.driver->held()) {
-                if (isModifier(code)) modifiers.insert(code);
+            for (const auto& key : input_.driver->held()) {
+                if (isModifier(key.name)) modifiers.insert(key.name);
             }
         }
-        for (const auto& key : command.keys.modifiers) modifiers.insert(key.vk);
+        for (const auto& key : command.keys.modifiers) modifiers.insert(key.name);
         const bool tab = command.text.find(u'\t') != std::u16string::npos;
-        if ((op == InputOp::typeText && tab && shellShortcut(modifiers, vk::tab))
-            || (op != InputOp::typeText && shellShortcut(modifiers, command.keys.key.vk))) throw invalid();
+        if ((op == InputOp::typeText && tab && shellShortcut(modifiers, "tab"))
+            || (op != InputOp::typeText && shellShortcut(modifiers, command.keys.key.name))) throw invalid();
+    }
+    if (!element) {
+        if (input_.validateWindow) input_.validateWindow(command.window);
+        else if (input_.driver) input_.driver->validateWindowId(command.window);
     }
     if (!allowedActions_.count(inputAction(op)) || !allowedProcess_(command.processId)) throw denied();
     if (command.textMethod == TextMethod::clipboard && !allowedActions_.count(Action::clipboard)) throw denied();

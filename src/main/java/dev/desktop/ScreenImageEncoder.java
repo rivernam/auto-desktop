@@ -12,7 +12,7 @@ import javax.imageio.ImageWriter;
 import javax.imageio.stream.MemoryCacheImageOutputStream;
 
 final class ScreenImageEncoder {
-    static byte[] encode(WindowsScreenCapture.Frame frame, String format, int quality, int limit) throws IOException {
+    static byte[] encode(ScreenCaptureDriver.Frame frame, String format, int quality, int limit) throws IOException {
         if (format.equals("bgrx")) return frame.pixels;
         BufferedImage image = new BufferedImage(frame.bounds.width(), frame.bounds.height(), BufferedImage.TYPE_INT_RGB);
         int[] rgb = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();

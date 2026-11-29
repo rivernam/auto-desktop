@@ -1,0 +1,110 @@
+[
+  {
+    "arch": "x64",
+    "command": [
+      "target/platform-cpp-x64/Release/cpp-agent.exe"
+    ],
+    "request": {
+      "id": "hWnd",
+      "op": "pointerClick",
+      "windowId": "x11:99",
+      "processId": 1,
+      "point": {
+        "x": 10,
+        "y": 15,
+        "space": "screen"
+      }
+    },
+    "response": {
+      "error": {
+        "code": "INVALID_REQUEST",
+        "inputSent": false,
+        "message": "Invalid windowId."
+      },
+      "id": "hWnd",
+      "ok": false
+    }
+  },
+  {
+    "arch": "x64",
+    "command": [
+      "target/platform-cpp-x64/Release/cpp-agent.exe",
+      "--backend",
+      "multi"
+    ],
+    "request": {
+      "id": "hWnd",
+      "op": "pointerClick",
+      "windowId": "x11:99",
+      "processId": 1,
+      "point": {
+        "x": 10,
+        "y": 15,
+        "space": "screen"
+      }
+    },
+    "response": {
+      "error": {
+        "code": "INVALID_REQUEST",
+        "inputSent": false,
+        "message": "Invalid windowId."
+      },
+      "id": "hWnd",
+      "ok": false
+    }
+  },
+  {
+    "arch": "x86",
+    "command": [
+      "target/platform-cpp-x86/Release/cpp-agent.exe"
+    ],
+    "request": {
+      "id": "hWnd",
+      "op": "pointerClick",
+      "windowId": "x11:99",
+      "processId": 1,
+      "point": {
+        "x": 10,
+        "y": 15,
+        "space": "screen"
+      }
+    },
+    "response": {
+      "error": {
+        "code": "INVALID_REQUEST",
+        "inputSent": false,
+        "message": "Invalid windowId."
+      },
+      "id": "hWnd",
+      "ok": false
+    }
+  },
+  {
+    "arch": "x86",
+    "command": [
+      "target/platform-cpp-x86/Release/cpp-agent.exe",
+      "--backend",
+      "multi"
+    ],
+    "request": {
+      "id": "hWnd",
+      "op": "pointerClick",
+      "windowId": "x11:99",
+      "processId": 1,
+      "point": {
+        "x": 10,
+        "y": 15,
+        "space": "screen"
+      }
+    },
+    "response": {
+      "error": {
+        "code": "INVALID_REQUEST",
+        "inputSent": false,
+        "message": "Invalid windowId."
+      },
+      "id": "hWnd",
+      "ok": false
+    }
+  }
+]

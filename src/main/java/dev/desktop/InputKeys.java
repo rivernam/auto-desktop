@@ -9,38 +9,24 @@ import java.util.Set;
 
 /** Key names of the protocol and the keyboard events a request turns into. Platform-neutral. */
 final class InputKeys {
-    static final int VK_TAB = 0x09;
-    static final int VK_RETURN = 0x0D;
-    static final int VK_SHIFT = 0x10;
-    static final int VK_CONTROL = 0x11;
-    static final int VK_MENU = 0x12;
-    static final int VK_ESCAPE = 0x1B;
     static final int TEXT_LIMIT = 1024;
 
-    /** A virtual key. Extended keys need KEYEVENTF_EXTENDEDKEY to reach the application as the named key. */
+    /** A canonical key name shared by platform adapters. */
     static final class Key {
         final String name;
-        final int vk;
-        final boolean extended;
+        Key(String name) { this.name = name; }
 
-        Key(String name, int vk, boolean extended) {
-            this.name = name;
-            this.vk = vk;
-            this.extended = extended;
-        }
-
-        boolean modifier() { return vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU; }
+        boolean modifier() { return name.equals("Shift") || name.equals("Ctrl") || name.equals("Alt"); }
 
         @Override public boolean equals(Object other) {
-            return other instanceof Key && ((Key) other).vk == vk;
+            return other instanceof Key && ((Key) other).name.equals(name);
         }
 
-        @Override public int hashCode() { return vk; }
-
+        @Override public int hashCode() { return name.hashCode(); }
         @Override public String toString() { return name; }
     }
 
-    /** One typed unit: a UTF-16 code unit sent with KEYEVENTF_UNICODE, or Enter or Tab as a virtual key. */
+    /** One typed unit: a UTF-16 code unit or a named Enter or Tab event. */
     static final class Unit {
         final char character;
         final Key key;
@@ -60,41 +46,41 @@ final class InputKeys {
     private static final Set<String> REFUSED = Set.of("win", "lwin", "rwin", "windows", "meta", "capslock",
             "numlock", "scrolllock", "printscreen", "prtsc", "snapshot", "pause", "break", "sleep");
 
-    private static void add(String name, int vk, boolean extended, String... aliases) {
-        Key key = new Key(name, vk, extended);
+    private static void add(String name, String... aliases) {
+        Key key = new Key(name);
         KEYS.put(name.toLowerCase(Locale.ROOT), key);
         for (String alias : aliases) KEYS.put(alias.toLowerCase(Locale.ROOT), key);
     }
 
     static {
-        for (char c = 'A'; c <= 'Z'; c++) add(String.valueOf(c), c, false);
-        for (char c = '0'; c <= '9'; c++) add(String.valueOf(c), c, false);
-        for (int f = 1; f <= 24; f++) add("F" + f, 0x6F + f, false);
-        for (int n = 0; n <= 9; n++) add("NumPad" + n, 0x60 + n, false);
-        add("Enter", VK_RETURN, false, "Return");
-        add("Tab", VK_TAB, false);
-        add("Escape", VK_ESCAPE, false, "Esc");
-        add("Space", 0x20, false);
-        add("Backspace", 0x08, false);
-        add("Delete", 0x2E, true, "Del");
-        add("Insert", 0x2D, true, "Ins");
-        add("Home", 0x24, true);
-        add("End", 0x23, true);
-        add("PageUp", 0x21, true);
-        add("PageDown", 0x22, true);
-        add("Left", 0x25, true);
-        add("Up", 0x26, true);
-        add("Right", 0x27, true);
-        add("Down", 0x28, true);
-        add("Apps", 0x5D, true);
-        add("Multiply", 0x6A, false);
-        add("Add", 0x6B, false);
-        add("Subtract", 0x6D, false);
-        add("Decimal", 0x6E, false);
-        add("Divide", 0x6F, true);
-        add("Shift", VK_SHIFT, false);
-        add("Ctrl", VK_CONTROL, false, "Control");
-        add("Alt", VK_MENU, false);
+        for (char c = 'A'; c <= 'Z'; c++) add(String.valueOf(c));
+        for (char c = '0'; c <= '9'; c++) add(String.valueOf(c));
+        for (int f = 1; f <= 24; f++) add("F" + f);
+        for (int n = 0; n <= 9; n++) add("NumPad" + n);
+        add("Enter", "Return");
+        add("Tab");
+        add("Escape", "Esc");
+        add("Space");
+        add("Backspace");
+        add("Delete", "Del");
+        add("Insert", "Ins");
+        add("Home");
+        add("End");
+        add("PageUp");
+        add("PageDown");
+        add("Left");
+        add("Up");
+        add("Right");
+        add("Down");
+        add("Apps");
+        add("Multiply");
+        add("Add");
+        add("Subtract");
+        add("Decimal");
+        add("Divide");
+        add("Shift");
+        add("Ctrl", "Control");
+        add("Alt");
     }
 
     static final Key ENTER = KEYS.get("enter");
@@ -131,15 +117,15 @@ final class InputKeys {
         boolean alt = false;
         boolean ctrl = false;
         for (Key key : keys) {
-            alt |= key.vk == VK_MENU;
-            ctrl |= key.vk == VK_CONTROL;
+            alt |= key.name.equals("Alt");
+            ctrl |= key.name.equals("Ctrl");
         }
         for (Key key : held) {
-            alt |= key.vk == VK_MENU;
-            ctrl |= key.vk == VK_CONTROL;
+            alt |= key.name.equals("Alt");
+            ctrl |= key.name.equals("Ctrl");
         }
         for (Key key : keys) {
-            if ((key.vk == VK_TAB && alt) || (key.vk == VK_ESCAPE && (alt || ctrl)))
+            if ((key.name.equals("Tab") && alt) || (key.name.equals("Escape") && (alt || ctrl)))
                 throw invalid("Window switching shortcuts are not sent.");
         }
     }

@@ -52,14 +52,14 @@ final class WindowsTextLayout {
     static WindowsTextLayout prepare(HWND focus, List<InputKeys.Unit> text) {
         verifyModifierState();
         HKL layout = layoutOf(focus);
-        Stroke shift = scan(InputKeys.VK_SHIFT, false, layout);
+        Stroke shift = scan(WindowsKeys.VK_SHIFT, false, layout);
         byte[] keys = new byte[256];
         char[] converted = new char[8];
         List<Stroke> strokes = new ArrayList<>(text.size());
         Map<Character, Stroke> mapped = new HashMap<>();
         for (InputKeys.Unit unit : text) {
             if (unit.key != null) {
-                strokes.add(scan(unit.key.vk, false, layout));
+                strokes.add(scan(WindowsKeys.virtualKey(unit.key), false, layout));
             } else {
                 strokes.add(mapped.computeIfAbsent(unit.character, character -> printable(character, layout, keys, converted)));
             }
@@ -88,7 +88,7 @@ final class WindowsTextLayout {
     private static void verifyModifierState() {
         if ((Natives.INSTANCE.GetKeyState(VK_CAPITAL) & 1) != 0)
             throw InputException.refused("PRECONDITION_FAILED", "Caps Lock must be off for layout-based typing.");
-        for (int key : new int[] {InputKeys.VK_SHIFT, InputKeys.VK_CONTROL, InputKeys.VK_MENU, 0x5B, 0x5C}) {
+        for (int key : new int[] {WindowsKeys.VK_SHIFT, WindowsKeys.VK_CONTROL, WindowsKeys.VK_MENU, 0x5B, 0x5C}) {
             if (User32.INSTANCE.GetAsyncKeyState(key) < 0)
                 throw InputException.refused("USER_INPUT_CONFLICT", "A modifier key is held down.");
         }
@@ -100,12 +100,12 @@ final class WindowsTextLayout {
             throw layoutFailure();
         int virtualKey = combination & 0xFF;
         // A printable mapping may need Shift, but never authorize a shell or state-changing key.
-        if (virtualKey <= InputKeys.VK_ESCAPE || virtualKey == VK_CAPITAL || virtualKey == 0x2C
+        if (virtualKey <= WindowsKeys.VK_ESCAPE || virtualKey == VK_CAPITAL || virtualKey == 0x2C
                 || virtualKey == 0x5B || virtualKey == 0x5C || virtualKey == 0x5D
                 || virtualKey == 0x5F || virtualKey == 0x90 || virtualKey == 0x91 || virtualKey == 0xE7)
             throw layoutFailure();
         Stroke stroke = scan(virtualKey, (combination & 0x100) != 0, layout);
-        keys[InputKeys.VK_SHIFT] = stroke.shift ? (byte) 0x80 : 0;
+        keys[WindowsKeys.VK_SHIFT] = stroke.shift ? (byte) 0x80 : 0;
         int count = Natives.INSTANCE.ToUnicodeEx(virtualKey, stroke.scanCode, keys, converted, converted.length,
                 TO_UNICODE_NO_STATE_CHANGE, layout);
         if (count != 1 || converted[0] != character) throw layoutFailure();

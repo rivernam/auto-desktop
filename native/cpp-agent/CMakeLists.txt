@@ -14,6 +14,7 @@ add_library(agent-core STATIC
     src/core/agent.cpp
     src/core/input.cpp
     src/core/multi_session.cpp
+    src/core/screen_capture.cpp
     src/core/session_worker.cpp
     src/protocol/ndjson.cpp)
 target_include_directories(agent-core PUBLIC include)
@@ -23,18 +24,34 @@ target_link_libraries(agent-core PUBLIC Threads::Threads)
 if(WIN32)
     set(windows_agent_sources src/main.cpp src/windows/uia_adapter.cpp src/windows/jab_adapter.cpp src/windows/msaa_adapter.cpp
         src/windows/input_driver.cpp src/windows/clipboard_paste.cpp src/windows/cpp-agent.manifest
-        src/windows/screen_capture.cpp src/windows/screen_capture_session.cpp src/windows/screen_image_encoder.cpp)
+        src/windows/screen_capture.cpp src/windows/screen_image_encoder.cpp)
     function(add_windows_agent target)
         add_executable(${target} ${windows_agent_sources})
         target_compile_definitions(${target} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
         target_link_libraries(${target} PRIVATE agent-core ole32 oleaut32 oleacc user32 advapi32 uiautomationcore
-            gdi32 dwmapi wtsapi32 windowscodecs crypt32)
+            gdi32 dwmapi wtsapi32 windowscodecs)
     endfunction()
     add_windows_agent(cpp-agent)
     option(DESKTOP_INPUT_FAULT_TEST "Build a separate C++ executable for input monitor fault injection" OFF)
     if(DESKTOP_INPUT_FAULT_TEST)
         add_windows_agent(cpp-agent-input-fault)
         target_compile_definitions(cpp-agent-input-fault PRIVATE DESKTOP_INPUT_FAULT_TEST)
+    endif()
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    option(DESKTOP_X11_AGENT "Build the Linux X11 agent when its native libraries are available" ON)
+    if(DESKTOP_X11_AGENT)
+        find_package(PkgConfig QUIET)
+        if(PkgConfig_FOUND)
+            pkg_check_modules(X11_AGENT QUIET IMPORTED_TARGET x11 xtst xres xscrnsaver atspi-2 gobject-2.0 libpng libjpeg)
+        endif()
+        if(X11_AGENT_FOUND)
+            add_executable(cpp-agent src/x11/main.cpp src/x11/connection.cpp src/x11/adapter.cpp
+                src/x11/input_driver.cpp src/x11/capture.cpp src/x11/image_encoder.cpp)
+            target_link_libraries(cpp-agent PRIVATE agent-core PkgConfig::X11_AGENT)
+            target_compile_options(cpp-agent PRIVATE -Wall -Wextra -Wpedantic)
+        else()
+            message(STATUS "X11 agent libraries are missing; building the platform-neutral Core and tests")
+        endif()
     endif()
 endif()
 

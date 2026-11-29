@@ -100,12 +100,12 @@ class AgentInputTest {
             return row;
         }
 
-        @Override public InputGeometry.Rect windowRect(long handle, int processId) {
-            assertEquals(4242L, handle);
+        @Override public InputGeometry.Rect windowRect(String handle, int processId) {
+            assertEquals("4242", handle);
             return window;
         }
 
-        @Override public InputGeometry.Rect clientRect(long handle, int processId) { return client; }
+        @Override public InputGeometry.Rect clientRect(String handle, int processId) { return client; }
 
         @Override public ObjectNode execute(InputRequest request, Runnable gate, long deadline) {
             requests.add(request);
@@ -196,7 +196,7 @@ class AgentInputTest {
             assertTrue(device.requests.isEmpty());
             allowed.add(7);
             assertTrue(send(agent, click(7).put("id", "a")).path("ok").asBoolean());
-            assertFalse(error("INVALID_REQUEST", send(agent, click(42).put("windowId", "abc"))).get("inputSent").booleanValue());
+            assertFalse(error("INVALID_REQUEST", send(agent, click(42).put("windowId", ""))).get("inputSent").booleanValue());
         }
         try (Agent agent = new Agent("UIA", provider, allowed::contains, Set.of("invoke"))) {
             // A session started without physical input has no device at all.
@@ -265,7 +265,7 @@ class AgentInputTest {
             assertEquals(InputRequest.Space.SCREEN, sent.point.space);
             assertEquals(360, sent.point.x);
             assertEquals(270, sent.point.y);
-            assertEquals(4242L, sent.window);
+            assertEquals("4242", sent.window);
 
             ObjectNode corner = op("clickElement").put("ref", ref).put("button", "right").put("clicks", 2);
             corner.putObject("position").put("x", 0).put("y", 1);

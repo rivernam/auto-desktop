@@ -23,7 +23,7 @@ class InputLogicTest {
     }
 
     private static List<Integer> codes(List<InputKeys.Key> keys) {
-        return keys.stream().map(k -> k.vk).collect(Collectors.toList());
+        return keys.stream().map(WindowsKeys::virtualKey).collect(Collectors.toList());
     }
 
     @Test void chordsPressModifiersFirstAndRefuseShellShortcuts() {
@@ -53,9 +53,9 @@ class InputLogicTest {
     @Test void navigationKeysAreExtended() {
         for (String name : List.of("Insert", "Delete", "Home", "End", "PageUp", "PageDown", "Left", "Right", "Up", "Down",
                 "Divide", "Apps"))
-            assertTrue(InputKeys.key(name).extended, name);
+            assertTrue(WindowsKeys.extended(InputKeys.key(name)), name);
         for (String name : List.of("Enter", "Tab", "A", "5", "NumPad5", "Shift", "Ctrl", "Alt", "Backspace"))
-            assertFalse(InputKeys.key(name).extended, name);
+            assertFalse(WindowsKeys.extended(InputKeys.key(name)), name);
     }
 
     @Test void textTurnsLineBreaksIntoKeysAndKeepsSurrogatePairs() {
@@ -168,12 +168,12 @@ class InputLogicTest {
         ObjectNode click = targeted("pointerClick");
         click.putObject("point").put("x", -10).put("y", 20).put("space", "screen");
         InputRequest parsed = InputRequest.parse("pointerClick", click.deepCopy().put("button", "right").put("clicks", 2));
-        assertEquals(4242L, parsed.window);
+        assertEquals("4242", parsed.window);
         assertEquals(InputRequest.Button.RIGHT, parsed.button);
         assertEquals(2, parsed.clicks);
         assertEquals(500, parsed.quietMs);
         assertEquals(-10, parsed.point.x);
-        assertEquals(-5L, InputRequest.parse("pointerClick", click.deepCopy().put("windowId", "-5")).window);
+        assertEquals("-5", InputRequest.parse("pointerClick", click.deepCopy().put("windowId", "-5")).window);
 
         invalid(() -> InputRequest.parse("pointerMove", targeted("pointerMove")));
         ObjectNode noSpace = targeted("pointerMove");
@@ -184,8 +184,8 @@ class InputLogicTest {
         invalid(() -> InputRequest.parse("pointerMove", fractional));
         invalid(() -> InputRequest.parse("pointerClick", click.deepCopy().put("clicks", 3)));
         invalid(() -> InputRequest.parse("pointerClick", click.deepCopy().put("button", "x1")));
-        invalid(() -> InputRequest.parse("pointerClick", click.deepCopy().put("windowId", "0x10")));
-        invalid(() -> InputRequest.parse("pointerClick", click.deepCopy().put("windowId", "0")));
+        assertEquals("x11:42", InputRequest.parse("pointerClick", click.deepCopy().put("windowId", "x11:42")).window);
+        invalid(() -> InputRequest.parse("pointerClick", click.deepCopy().put("windowId", "")));
         invalid(() -> InputRequest.parse("pointerClick", click.deepCopy().without("processId")));
         invalid(() -> InputRequest.parse("pointerClick", click.deepCopy().put("quietMs", 10_001)));
 

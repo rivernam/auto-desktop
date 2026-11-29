@@ -23,20 +23,13 @@ constexpr std::array<std::pair<const char*, Action>, 8> actionNames{{
     {"select", Action::select}, {"pointer", Action::pointer}, {"keyboard", Action::keyboard},
     {"activate", Action::activate}, {"clipboard", Action::clipboard}}};
 
-struct NamedKey {
-    const char* name;
-    std::uint16_t vk;
-    bool extended;
+constexpr std::pair<std::string_view, std::string_view> aliases[] = {
+    {"return", "enter"}, {"esc", "escape"}, {"del", "delete"}, {"ins", "insert"}, {"control", "ctrl"}
 };
-
-constexpr std::array<NamedKey, 27> namedKeys{{
-    {"enter", vk::enter, false}, {"tab", vk::tab, false}, {"escape", vk::escape, false}, {"esc", vk::escape, false},
-    {"space", vk::space, false}, {"backspace", vk::back, false}, {"delete", 0x2E, true}, {"del", 0x2E, true},
-    {"insert", 0x2D, true}, {"home", 0x24, true}, {"end", 0x23, true}, {"pageup", 0x21, true},
-    {"pagedown", 0x22, true}, {"left", 0x25, true}, {"up", 0x26, true}, {"right", 0x27, true},
-    {"down", 0x28, true}, {"apps", vk::apps, true}, {"multiply", 0x6A, false}, {"add", 0x6B, false},
-    {"subtract", 0x6D, false}, {"decimal", 0x6E, false}, {"divide", 0x6F, true}, {"shift", vk::shift, false},
-    {"ctrl", vk::control, false}, {"control", vk::control, false}, {"alt", vk::alt, false}}};
+constexpr std::string_view namedKeys[] = {
+    "enter", "tab", "escape", "space", "backspace", "delete", "insert", "home", "end", "pageup", "pagedown",
+    "left", "up", "right", "down", "apps", "multiply", "add", "subtract", "decimal", "divide", "shift", "ctrl", "alt"
+};
 
 std::string lower(std::string_view text) {
     std::string result(text);
@@ -161,31 +154,29 @@ const char* actionName(Action action) {
     return "invalid";
 }
 
-bool isModifier(std::uint16_t code) { return code == vk::shift || code == vk::control || code == vk::alt; }
+bool isModifier(std::string_view name) { return name == "shift" || name == "ctrl" || name == "alt"; }
 
 std::optional<Key> parseKeyName(std::string_view name) {
     const auto key = lower(name);
     if (key.size() == 1 && ((key[0] >= 'a' && key[0] <= 'z') || (key[0] >= '0' && key[0] <= '9')))
-        return Key{static_cast<std::uint16_t>(std::toupper(static_cast<unsigned char>(key[0]))), false};
+        return Key{key};
     if (key.size() >= 2 && key.size() <= 3 && key[0] == 'f' && digits(key.substr(1)) && key[1] != '0') {
         const int index = number(key.substr(1));
-        if (index >= 1 && index <= 24) return Key{static_cast<std::uint16_t>(0x70 + index - 1), false};
-        return {};
+        if (index >= 1 && index <= 24) return Key{key};
     }
-    if (key.size() == 7 && key.compare(0, 6, "numpad") == 0 && digits(key.substr(6)))
-        return Key{static_cast<std::uint16_t>(0x60 + (key[6] - '0')), false};
-    for (const auto& named : namedKeys) {
-        if (key == named.name) return Key{named.vk, named.extended};
-    }
+    if (key.size() == 7 && key.compare(0, 6, "numpad") == 0 && digits(key.substr(6))) return Key{key};
+    for (const auto& alias : aliases)
+        if (key == alias.first) return Key{std::string(alias.second)};
+    for (const auto named : namedKeys)
+        if (key == named) return Key{key};
     return {};
 }
 
-bool shellShortcut(const std::set<std::uint16_t>& modifiers, std::uint16_t key) {
-    const bool alt = modifiers.count(vk::alt) || key == vk::alt;
-    const bool control = modifiers.count(vk::control) || key == vk::control;
-    return (alt && key == vk::tab) || (key == vk::escape && (alt || control));
+bool shellShortcut(const std::set<std::string>& modifiers, std::string_view key) {
+    const bool alt = modifiers.count("alt") || key == "alt";
+    const bool control = modifiers.count("ctrl") || key == "ctrl";
+    return (alt && key == "tab") || (key == "escape" && (alt || control));
 }
-
 Chord parseChord(std::string_view text) {
     std::vector<Key> parts;
     std::size_t start = 0;
@@ -201,33 +192,17 @@ Chord parseChord(std::string_view text) {
     Chord chord;
     chord.key = parts.back();
     parts.pop_back();
-    std::set<std::uint16_t> modifiers;
+    std::set<std::string> modifiers;
     for (const auto& part : parts) {
         // Only modifiers precede the key, each once.
-        if (!isModifier(part.vk) || !modifiers.insert(part.vk).second) throw invalid();
+        if (!isModifier(part.name) || !modifiers.insert(part.name).second) throw invalid();
         chord.modifiers.push_back(part);
     }
-    if (isModifier(chord.key.vk) && modifiers.count(chord.key.vk)) throw invalid();
-    if (shellShortcut(modifiers, chord.key.vk)) throw invalid();
+    if (isModifier(chord.key.name) && modifiers.count(chord.key.name)) throw invalid();
+    if (shellShortcut(modifiers, chord.key.name)) throw invalid();
     return chord;
 }
 
-std::uint32_t parseWindowId(const std::string& text) {
-    if (utf16Length(text) > 256) throw invalid();
-    const bool negative = !text.empty() && text[0] == '-';
-    const std::string_view magnitude = std::string_view(text).substr(negative ? 1 : 0);
-    if (!digits(magnitude)) throw invalid();
-    // A handle is a 32-bit value. A larger number is well formed and names no window.
-    unsigned long long value = 0;
-    for (char c : magnitude) {
-        value = value * 10 + static_cast<unsigned>(c - '0');
-        if (value > 0xFFFFFFFFull) return 0;
-    }
-    if (!negative) return static_cast<std::uint32_t>(value);
-    if (value > 0x80000000ull) return 0;
-    // A sign-extended handle as a 32-bit process may print it.
-    return static_cast<std::uint32_t>(-static_cast<long long>(value));
-}
 
 std::u16string typedText(std::string_view utf8) {
     std::u16string result;
@@ -266,9 +241,8 @@ InputCommand parseInputCommand(const Json& request, InputOp op) {
     if (op == InputOp::clickElement) {
         command.ref = string(request, "ref", 128);
     } else {
-        const auto window = request.find("windowId");
-        if (window == request.end() || !window->is_string()) throw invalid();
-        command.window = parseWindowId(window->get_ref<const std::string&>());
+        command.window = string(request, "windowId", 256);
+        if (command.window.find('\0') != std::string::npos) throw invalid();
         command.processId = static_cast<int>(integer(request, "processId", std::nullopt, 1, INT_MAX));
     }
     const auto button = [&] {

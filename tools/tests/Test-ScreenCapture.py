@@ -41,7 +41,7 @@ class Client:
         self.proc.stdin.write(json.dumps(request) + "\n")
         self.proc.stdin.flush()
         line = self.proc.stdout.readline()
-        if operation in ("captureScreen", "listCaptureMonitors", "readCapture"):
+        if operation in ("captureScreen", "listCaptureMonitors", "readCapture", "releaseCapture"):
             assert len(line.encode("utf-8")) <= 65536, "Oversized capture response"
         reply = json.loads(line)
         assert reply["id"] == request["id"], reply
@@ -68,19 +68,21 @@ def smoke(command, log):
         assert caps["screenCapture"]["allowedScopes"] == [], caps
         assert not caps["screenshot"], caps
         denied = client.call("captureScreen", "PERMISSION_DENIED", scope="desktop")
+        invalid_window = client.call("activateWindow", "INVALID_REQUEST", windowId="not-a-hwnd", processId=os.getpid())
     with Client(command + ["--allow-capture", "desktop"], log.with_suffix(".desktop.log")) as client:
         bad = client.call("captureScreen", "INVALID_REQUEST", scope="region",
                           x=0, y=0, width=-1, height=10)
         bad_timeout = client.call("captureScreen", "INVALID_REQUEST", scope="desktop", timeoutMs=10001)
         incompatible = client.call("captureScreen", "INVALID_REQUEST", scope="desktop", processId=os.getpid())
         stale = client.call("readCapture", "CAPTURE_NOT_FOUND", captureId="unknown", offset=0)
+        client.call("readCapture", "INVALID_REQUEST", captureId="unknown", offset=-1)
         window_denied = client.call("captureScreen", "PERMISSION_DENIED", scope="window",
                                     processId=os.getpid(), windowId="1")
     with Client(command + ["--allow-capture", "window"], log.with_suffix(".window.log")) as client:
         window_only = client.call("captureScreen", "PERMISSION_DENIED", scope="window",
                                   processId=os.getpid(), windowId="1")
     return dict(denied=denied, invalidRegion=bad, invalidTimeout=bad_timeout, incompatibleFields=incompatible,
-                missingCapture=stale, windowDenied=window_denied, windowOnly=window_only)
+                missingCapture=stale, windowDenied=window_denied, windowOnly=window_only, invalidWindow=invalid_window)
 
 
 def validate_image(client, result, directory=None):
@@ -131,8 +133,11 @@ def desktop_checks(command, log):
         client.call("captureScreen", "CAPTURE_TOO_LARGE", scope="region", x=0, y=0, width=99999, height=99999)
         client.call("captureScreen", "CAPTURE_UNAVAILABLE", scope="region", x=monitor["x"] - 50000,
                     y=monitor["y"], width=400, height=300)
+        released = client.call("releaseCapture", captureId=raw["captureId"])
+        assert released == {"captureId": raw["captureId"], "released": True}
+        client.call("readCapture", "CAPTURE_NOT_FOUND", captureId=raw["captureId"], offset=0)
+        client.call("releaseCapture", "CAPTURE_NOT_FOUND", captureId=raw["captureId"])
         timed_out = client.call("captureScreen", "TIMEOUT", scope="desktop", timeoutMs=1)
-        assert client.call("readCapture", captureId=raw["captureId"], offset=0)["nextOffset"] == raw["chunkBytes"]
         time.sleep(.3)
         recovered = client.call("captureScreen", scope="desktop", format="bgrx")
         return dict(topology=topology, png=png, jpeg=jpeg, raw=raw, timeout=timed_out, recovered=recovered)
@@ -200,6 +205,36 @@ def benchmark(command, log, seconds):
                              percentilesMicros={metric: quantiles([sample[metric] for sample in samples])
                                                 for metric in ("latencyMicros", "captureMicros", "encodeMicros")},
                              resources=resource_samples, samples=samples))
+        return dict(topology=topology, rows=rows)
+
+
+def end_to_end(command, log, frames):
+    with Client(command + ["--allow-capture", "desktop"], log) as client:
+        topology = client.call("listCaptureMonitors")
+        monitor = next(item for item in topology["monitors"] if item["primary"])
+        sizes = dict.fromkeys(((min(640, monitor["width"]), min(360, monitor["height"])),
+                               (monitor["width"], monitor["height"])))
+        rows = []
+        for width, height in sizes:
+            for fmt in ("bgrx", "png", "jpeg"):
+                fields = dict(scope="region", format=fmt, x=monitor["x"], y=monitor["y"], width=width, height=height)
+                client.image(client.call("captureScreen", **fields))
+                samples = []
+                before = resources(client.proc)
+                for _ in range(frames):
+                    start = time.perf_counter_ns()
+                    result = client.call("captureScreen", **fields)
+                    metadata = time.perf_counter_ns()
+                    data = client.image(result)
+                    end = time.perf_counter_ns()
+                    assert len(data) == result["bytes"]
+                    samples.append(dict(captureMicros=result["captureMicros"], encodeMicros=result["encodeMicros"],
+                                        metadataMicros=(metadata - start) // 1000, transferMicros=(end - metadata) // 1000,
+                                        totalMicros=(end - start) // 1000, bytes=len(data)))
+                after = resources(client.proc)
+                rows.append(dict(width=width, height=height, format=fmt, samples=samples, before=before, after=after,
+                                 percentilesMicros={key: quantiles([sample[key] for sample in samples])
+                                                    for key in samples[0] if key.endswith("Micros")}))
         return dict(topology=topology, rows=rows)
 
 
@@ -399,7 +434,7 @@ def fixture_checks(command, output, fixture_root, clicks):
                 assert user.SetWindowPos(handle, w.HWND(-1), 0, 0, 0, 0, 0x0013)
                 opts = ["--allow-capture", "desktop", "--allow-capture", "window", "--allow-pid", str(fixture.pid)]
                 if clicks and name == "WinForms":
-                    opts += ["--allow-action", "pointer"]
+                    opts += ["--allow-action", "pointer", "--allow-action", "keyboard"]
                 fields = dict(processId=fixture.pid, windowId=str(handle.value & 0xFFFFFFFF))
                 with Client(command + opts, state / "agent.log") as client:
                     client.call("captureScreen", "PERMISSION_DENIED", scope="window", processId=os.getpid(),
@@ -416,6 +451,11 @@ def fixture_checks(command, output, fixture_root, clicks):
                         foreground_fixture(handle)
                         assert user.GetForegroundWindow() == handle.value, "The input fixture did not get focus"
                         row["clicks"] = coordinate_clicks(client, fields, image, raw, state)
+                        row["keyPress"] = client.call("keyPress", **fields, keys="Shift+A")
+                        key_events = state / "canvas-keys.txt"
+                        wait_for(lambda: key_events.exists() and "up A" in key_events.read_text())
+                        row["keyEvents"] = key_events.read_text().splitlines()
+                        assert "down A" in row["keyEvents"] and any("Shift" in event for event in row["keyEvents"])
                     if name == "Win32":
                         popup = user.CreateWindowExW(0x08000008, "STATIC", "", 0x90000000,
                                                      image["x"] + 30, image["y"] + 30, 90, 90,
@@ -426,9 +466,9 @@ def fixture_checks(command, output, fixture_root, clicks):
                             user.UpdateWindow(w.HWND(popup))
                             row["covered"] = client.call("captureScreen", "CAPTURE_UNAVAILABLE", scope="window", **fields)
                             paint_black(w.HWND(popup))
-                            row["blackRegion"] = client.call("captureScreen", "CAPTURE_UNAVAILABLE", scope="region",
+                            row["blackRegion"] = client.call("captureScreen", scope="region", format="bgrx",
                                                              x=image["x"] + 45, y=image["y"] + 45, width=15, height=15)
-                            assert "black frame" in row["blackRegion"]["message"], row["blackRegion"]
+                            assert not any(validate_image(client, row["blackRegion"])), row["blackRegion"]
                         finally:
                             user.DestroyWindow(w.HWND(popup))
                         user.ShowWindow(handle, 6)
@@ -459,13 +499,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seconds", type=int, default=0)
+    parser.add_argument("--e2e-frames", type=int, default=0,
+                        help="Measure capture and complete chunk transfer for each size and format")
     parser.add_argument("--desktop", action="store_true")
     parser.add_argument("--fixtures", type=Path)
-    parser.add_argument("--clicks", action="store_true", help="Send two real clicks to the WinForms fixture")
+    parser.add_argument("--clicks", action="store_true",
+                        help="Send two clicks and Shift+A to the WinForms fixture")
     parser.add_argument("--display-change", action="store_true",
                         help="Temporarily change the resolution of a single display and restore it")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if not 0 <= args.e2e_frames <= 100:
+        parser.error("--e2e-frames must be between 0 and 100")
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     result = {"command": command}
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -480,6 +525,8 @@ def main():
             result["displayChange"] = display_change(command, args.output.with_suffix(".display.log"))
         if args.seconds:
             result["benchmark"] = benchmark(command, args.output.with_suffix(".bench.log"), args.seconds)
+        if args.e2e_frames:
+            result["endToEnd"] = end_to_end(command, args.output.with_suffix(".e2e.log"), args.e2e_frames)
     except Exception as failure:
         result["failure"] = repr(failure)
         raise

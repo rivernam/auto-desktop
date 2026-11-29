@@ -1,0 +1,119 @@
+{
+  "command": [
+    "java",
+    "-jar",
+    "target/desktop-agent.jar"
+  ],
+  "smoke": {
+    "denied": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    },
+    "invalidRegion": {
+      "code": "INVALID_REQUEST",
+      "message": "Invalid width."
+    },
+    "invalidTimeout": {
+      "code": "INVALID_REQUEST",
+      "message": "Invalid timeoutMs."
+    },
+    "incompatibleFields": {
+      "code": "INVALID_REQUEST",
+      "message": "Unexpected capture request field."
+    },
+    "missingCapture": {
+      "code": "CAPTURE_NOT_FOUND",
+      "message": "Capture is absent or expired."
+    },
+    "windowDenied": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    },
+    "windowOnly": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    },
+    "invalidWindow": {
+      "code": "INVALID_REQUEST",
+      "message": "Invalid windowId.",
+      "inputSent": false
+    }
+  },
+  "desktop": {
+    "topology": {
+      "virtualBounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "monitors": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "monitorId": "\\\\.\\DISPLAY1",
+          "primary": true
+        }
+      ]
+    },
+    "png": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "captureId": "af486915-b187-40ce-a06c-5690b6794325",
+      "format": "png",
+      "bytes": 252619,
+      "captureMicros": 45839,
+      "encodeMicros": 107661,
+      "chunkBytes": 46080,
+      "sha256": "b17b7e33e1d06b694fdd1b9ee481dfe59558d7328411e0a0bb8a21123a0cf789"
+    },
+    "jpeg": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "captureId": "e6749d40-cc12-4cd6-b1f7-41555f03f528",
+      "format": "jpeg",
+      "bytes": 168512,
+      "captureMicros": 38253,
+      "encodeMicros": 75541,
+      "chunkBytes": 46080,
+      "sha256": "4d37184ed345fc8b11bd4497c77abacb6270e1609866e6df9c58b4ee839e5a23"
+    },
+    "raw": {
+      "x": 0,
+      "y": 0,
+      "width": 400,
+      "height": 300,
+      "captureId": "89d3b5f6-8e5a-4101-8564-b0888828cff2",
+      "format": "bgrx",
+      "bytes": 480000,
+      "captureMicros": 13837,
+      "encodeMicros": 1,
+      "chunkBytes": 46080,
+      "stride": 1600,
+      "sha256": "f0eed309f83cfb2912169eec24b05e86a60840f765e848015af44ee383fbf40f"
+    },
+    "timeout": {
+      "code": "TIMEOUT",
+      "message": "The capture deadline expired."
+    },
+    "recovered": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "captureId": "34901f13-3a5c-4f7a-9f9d-aa3b37e8a53d",
+      "format": "bgrx",
+      "bytes": 8294400,
+      "captureMicros": 41639,
+      "encodeMicros": 6,
+      "chunkBytes": 46080,
+      "stride": 7680
+    }
+  }
+}

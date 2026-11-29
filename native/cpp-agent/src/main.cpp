@@ -112,7 +112,8 @@ int main(int argc, char** argv) {
                 const auto known = started.find(pid);
                 return known != started.end() && windows::processStart(pid) == known->second;
             };
-            windows::ScreenCaptureSession capture(policy->captureDesktop, policy->captureWindow, allowed);
+            ScreenCaptureSession capture(policy->captureDesktop, policy->captureWindow, allowed,
+                                         windows::makeScreenCaptureDriver());
             const SessionWorker::AdapterFactory msaa = [trusted = std::move(policy->trustedMsaa), allowed] {
                 return windows::makeMsaaAdapter([trusted, allowed](int pid) {
                     return trusted.count(pid) != 0 && allowed(pid);
@@ -130,14 +131,14 @@ int main(int argc, char** argv) {
                                                                    {"JAB", bridge, false},
                                                                    {"MSAA", msaa, true}},
                                 windows::sessionToken(), std::move(allowed), std::move(policy->actions), requestBudget,
-                                input.get());
+                                input.get(), windows::validateInputWindowId);
                 several->onAbandon(endWithoutDetach);
                 handle = [&several](Json request) { return several->handle(std::move(request)); };
             } else {
                 single.emplace(jab ? bridge : policy->msaa ? msaa : SessionWorker::AdapterFactory(windows::makeAdapter),
                                windows::sessionToken(), std::move(allowed), std::move(policy->actions),
                                requestBudget, jab ? "JAB" : policy->msaa ? "MSAA" : "UIA", nullptr,
-                               InputSupport{input.get(), true});
+                               InputSupport{input.get(), true, windows::validateInputWindowId});
                 if (jab) single->onAbandon(endWithoutDetach);
                 handle = [&single](Json request) { return single->handle(std::move(request)); };
             }
@@ -146,7 +147,7 @@ int main(int argc, char** argv) {
             while (status == 0 && readFrame(std::cin, frame)) {
                 const auto start = Clock::now();
                 auto request = parseFrame(frame);
-                const auto* captureOp = windows::screenOperation(request);
+                const auto* captureOp = screenOperation(request);
                 const auto* op = captureOp ? captureOp : operation(request);
                 auto reply = captureOp ? capture.handle(request, captureOp) : handle(std::move(request));
                 if (std::string_view(op) == "getCapabilities" && reply.at("ok").get<bool>()) {

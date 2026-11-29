@@ -4,19 +4,21 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.sun.jna.Platform;
 import dev.desktop.InputGeometry.Rect;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.IntPredicate;
 
 /** One bounded, in-memory image transfer per local agent session. */
-final class ScreenCaptureSession {
+final class ScreenCaptureSession implements AutoCloseable {
     static final int MAX_PIXELS = 16 * 1024 * 1024;
     private static final int MAX_BYTES = MAX_PIXELS * 4;
     // Base64 plus the JSON envelope must fit the shared 64 KiB NDJSON frame limit.
@@ -24,21 +26,29 @@ final class ScreenCaptureSession {
     private static final long TTL = TimeUnit.SECONDS.toNanos(60);
     private final Set<String> permissions;
     private final IntPredicate allowedProcess;
-    private Thread worker;
+    private final ScreenCaptureDriver driver;
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "screen-capture");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final AtomicBoolean inFlight = new AtomicBoolean();
     private byte[] payload;
     private String captureId;
     private long expires;
 
-    ScreenCaptureSession(Set<String> permissions, IntPredicate allowedProcess) {
+    ScreenCaptureSession(Set<String> permissions, IntPredicate allowedProcess, ScreenCaptureDriver driver) {
         this.permissions = Set.copyOf(permissions);
         this.allowedProcess = allowedProcess;
+        this.driver = driver;
     }
 
     ObjectNode capabilities() {
-        ObjectNode result = object().put("backend", "gdi").put("maxPixels", MAX_PIXELS)
+        boolean available = driver.available();
+        ObjectNode result = object().put("backend", driver.backend()).put("available", available).put("maxPixels", MAX_PIXELS)
                 .put("maxBytes", MAX_BYTES).put("chunkBytes", CHUNK_BYTES).put("retentionMs", 60000);
         ArrayNode scopes = result.putArray("allowedScopes");
-        if (Platform.isWindows() && permissions.contains("desktop")) {
+        if (available && permissions.contains("desktop")) {
             scopes.add("desktop").add("monitor").add("region");
             if (permissions.contains("window")) scopes.add("window");
         }
@@ -52,11 +62,18 @@ final class ScreenCaptureSession {
             fields(request, Set.of("captureId", "offset"), Set.of());
             return read(request);
         }
+        if (op.equals("releaseCapture")) {
+            fields(request, Set.of("captureId"), Set.of());
+            String id = text(request, "captureId");
+            requireCapture(id);
+            payload = null;
+            return object().put("captureId", id).put("released", true);
+        }
         if (op.equals("listCaptureMonitors")) {
             fields(request, Set.of("timeoutMs"), Set.of());
             int timeout = timeout(request);
             requirePermission("desktop");
-            return run(timeout, deadline -> WindowsScreenCapture.listMonitors());
+            return run(timeout, deadline -> driver.listMonitors());
         }
 
         String scope = text(request, "scope");
@@ -67,7 +84,7 @@ final class ScreenCaptureSession {
         if (request.has("quality") && !format.equals("jpeg")) throw invalid("quality requires jpeg.");
         Rect region = null;
         String monitor = null;
-        long window = 0;
+        String window = null;
         int pid = 0;
         Set<String> targetFields;
         switch (scope) {
@@ -81,10 +98,8 @@ final class ScreenCaptureSession {
             case "window":
                 targetFields = Set.of("processId", "windowId");
                 pid = integer(request, "processId", 1, Integer.MAX_VALUE);
-                String id = text(request, "windowId");
-                if (!id.matches("[1-9][0-9]{0,9}")) throw invalid("Invalid windowId.");
-                window = Long.parseLong(id);
-                if (window > 0xffffffffL) throw invalid("Invalid windowId.");
+                window = text(request, "windowId");
+                driver.validateWindowId(window);
                 break;
             case "region":
                 targetFields = Set.of("x", "y", "width", "height");
@@ -102,10 +117,10 @@ final class ScreenCaptureSession {
         fields(request, Set.of("scope", "format", "quality", "timeoutMs"), targetFields);
         requirePermission("desktop");
         if (scope.equals("window")) requirePermission("window");
-        final var target = new WindowsScreenCapture.Target(scope, monitor, window, pid, region, allowedProcess);
+        final var target = new ScreenCaptureDriver.Target(scope, monitor, window, pid, region, allowedProcess);
         Completed image = run(timeout, deadline -> {
             long start = System.nanoTime();
-            WindowsScreenCapture.Frame frame = WindowsScreenCapture.capture(target);
+            ScreenCaptureDriver.Frame frame = driver.capture(target);
             long captured = System.nanoTime();
             if (captured - deadline >= 0) throw timeout();
             byte[] data = ScreenImageEncoder.encode(frame, format, quality, MAX_BYTES);
@@ -125,7 +140,7 @@ final class ScreenCaptureSession {
     private ObjectNode read(ObjectNode request) {
         String id = text(request, "captureId");
         int offset = integer(request, "offset", 0, MAX_BYTES);
-        if (payload == null || !id.equals(captureId)) throw error("CAPTURE_NOT_FOUND", "Capture is absent or expired.");
+        requireCapture(id);
         if (offset >= payload.length) throw invalid("Offset must be inside the capture.");
         int end = Math.min(offset + CHUNK_BYTES, payload.length);
         ObjectNode result = object().put("captureId", id).put("offset", offset).put("nextOffset", end)
@@ -133,31 +148,40 @@ final class ScreenCaptureSession {
         return result.put("data", Arrays.copyOfRange(payload, offset, end));
     }
 
+    private void requireCapture(String id) {
+        if (payload == null || !id.equals(captureId)) throw error("CAPTURE_NOT_FOUND", "Capture is absent or expired.");
+    }
+
     private <T> T run(int timeout, Work<T> body) {
-        if (worker != null && worker.isAlive()) throw error("CAPTURE_BUSY", "The previous capture is still ending.");
+        if (!inFlight.compareAndSet(false, true)) throw error("CAPTURE_BUSY", "The previous capture is still ending.");
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeout);
-        FutureTask<T> task = new FutureTask<>(() -> body.run(deadline));
-        worker = new Thread(task, "screen-capture");
-        worker.setDaemon(true);
-        worker.start();
+        Future<T> task = worker.submit(() -> {
+            try {
+                if (System.nanoTime() - deadline >= 0) throw timeout();
+                return body.run(deadline);
+            } finally {
+                inFlight.set(false);
+            }
+        });
         try {
             T result = task.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
-            worker = null;
             if (System.nanoTime() - deadline >= 0) throw new TimeoutException();
             return result;
         } catch (TimeoutException ex) {
-            task.cancel(false);
             throw timeout();
         } catch (InterruptedException ex) {
-            task.cancel(false);
             Thread.currentThread().interrupt();
             throw error("TIMEOUT", "The capture wait was interrupted.");
         } catch (ExecutionException ex) {
-            worker = null;
             if (System.nanoTime() - deadline >= 0) throw timeout();
             if (ex.getCause() instanceof AgentException) throw (AgentException) ex.getCause();
             throw error("CAPTURE_FAILED", "Screen capture could not complete.");
         }
+    }
+
+    @Override public void close() {
+        payload = null;
+        worker.shutdown();
     }
 
     private interface Work<T> {

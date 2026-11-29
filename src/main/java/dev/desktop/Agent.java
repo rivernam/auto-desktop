@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
+import java.util.function.Consumer;
 import java.util.function.IntPredicate;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -75,6 +76,7 @@ public final class Agent implements AutoCloseable {
     // The physical input actions this session allows. Empty keeps physical input out of the session.
     private final List<String> inputActions = new ArrayList<>();
     private InputDriver input;
+    private Consumer<String> inputWindowValidator;
     private ScreenCaptureSession screenCapture;
 
     public Agent(DesktopAdapter adapter, Set<Integer> allowedPids, Set<String> allowedActions) {
@@ -129,6 +131,11 @@ public final class Agent implements AutoCloseable {
         return this;
     }
 
+    Agent withInputWindowValidator(Consumer<String> validator) {
+        inputWindowValidator = validator;
+        return this;
+    }
+
     Agent withScreenCapture(ScreenCaptureSession session) {
         screenCapture = session;
         return this;
@@ -178,6 +185,7 @@ public final class Agent implements AutoCloseable {
                 case "listCaptureMonitors":
                 case "captureScreen":
                 case "readCapture":
+                case "releaseCapture":
                     if (screenCapture == null) throw new AgentException("UNKNOWN_OPERATION", "Unknown operation.");
                     result = screenCapture.handle(op, request);
                     break;
@@ -269,11 +277,13 @@ public final class Agent implements AutoCloseable {
         String action = InputRequest.OPERATIONS.get(op);
         if ("clickElement".equals(op)) return clickElement(request, id);
         InputRequest parsed = InputRequest.parse(op, request);
+        InputDriver driver = input();
+        if (inputWindowValidator != null) inputWindowValidator.accept(parsed.window);
+        else driver.validateWindowId(parsed.window);
         if (!actions.allows(action) || !actions.allowsProcess(parsed.processId))
             throw new AgentException("PERMISSION_DENIED", "The process and action must both be allowed.");
         if (parsed.textMethod == InputRequest.TextMethod.CLIPBOARD && !actions.allows("clipboard"))
             throw new AgentException("PERMISSION_DENIED", "Clipboard text also requires the clipboard action.");
-        InputDriver driver = input();
         actions.remember(id);
         ObjectNode result = driver.execute(parsed, inputGate(parsed.processId), inputDeadline());
         if (parsed.kind == InputRequest.Kind.TYPE_TEXT) result.put("method", parsed.textMethod.protocolName);
@@ -321,12 +331,7 @@ public final class Agent implements AutoCloseable {
                     "A weak reference may resolve to another element. Set acceptWeakReference to click it.");
         InputDriver driver = input();
         actions.remember(id);
-        long window;
-        try {
-            window = Long.parseLong(current.windowId());
-        } catch (NumberFormatException notAHandle) {
-            throw new AgentException("WINDOW_NOT_FOUND", "The snapshot window is not a native window.");
-        }
+        String window = current.windowId();
         String name = backend.name != null ? backend.name : target.properties().path("backend").asText("UIA");
         DesktopAdapter adapter = issuer(backend);
         DesktopSnapshot.Element root = current.root();
@@ -635,6 +640,7 @@ public final class Agent implements AutoCloseable {
 
     /** Closes every backend. One that waits on a provider call does not delay the release of the others. */
     @Override public synchronized void close() {
+        if (screenCapture != null) screenCapture.close();
         // Keys that the session still holds are released before anything else ends.
         if (input != null) input.close();
         if (backends.size() == 1) {

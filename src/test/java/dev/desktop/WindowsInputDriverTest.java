@@ -82,8 +82,8 @@ class WindowsInputDriverTest {
                         "INPUT_DESKTOP_UNAVAILABLE").contains(refused.code()), refused.code());
                 assertFalse(refused.inputSent());
                 assertEquals("WINDOW_NOT_FOUND", assertThrows(InputException.class,
-                        () -> driver.windowRect(handle, pid.getValue() + 1)).code());
-                InputGeometry.Rect rect = driver.windowRect(handle, pid.getValue());
+                        () -> driver.windowRect(Long.toString(handle), pid.getValue() + 1)).code());
+                InputGeometry.Rect rect = driver.windowRect(Long.toString(handle), pid.getValue());
                 assertTrue(rect.width() > 0 && rect.height() > 0);
             }
             assertEquals(0, gates.get());

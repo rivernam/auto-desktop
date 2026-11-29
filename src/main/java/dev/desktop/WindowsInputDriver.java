@@ -155,16 +155,16 @@ final class WindowsInputDriver implements InputDriver {
         });
     }
 
-    @Override public InputGeometry.Rect windowRect(long window, int processId) {
+    @Override public InputGeometry.Rect windowRect(String window, int processId) {
         return call(() -> {
-            HWND handle = owned(window, processId);
+            HWND handle = owned(nativeWindow(window, false), processId);
             return rect(handle);
         });
     }
 
-    @Override public InputGeometry.Rect clientRect(long window, int processId) {
+    @Override public InputGeometry.Rect clientRect(String window, int processId) {
         return call(() -> {
-            HWND handle = owned(window, processId);
+            HWND handle = owned(nativeWindow(window, false), processId);
             RECT rect = new RECT();
             if (!User32.INSTANCE.GetClientRect(handle, rect)) return null;
             POINT from = new POINT(rect.left, rect.top);
@@ -173,6 +173,22 @@ final class WindowsInputDriver implements InputDriver {
                 return null;
             return new InputGeometry.Rect(from.x, from.y, to.x, to.y);
         });
+    }
+
+    static void validateId(String id) { nativeWindow(id, true); }
+
+    @Override public void validateWindowId(String id) { validateId(id); }
+
+    private static long nativeWindow(String id, boolean request) {
+        try {
+            if (request && !id.matches("-?[0-9]{1,20}")) throw new NumberFormatException();
+            long handle = Long.parseLong(id);
+            if (handle != 0) return handle;
+        } catch (NumberFormatException ignored) {
+            // Preserve the request validation and stale-window classifications at their boundaries.
+        }
+        if (request) throw InputException.refused("INVALID_REQUEST", "Invalid windowId.");
+        throw InputException.refused("WINDOW_NOT_FOUND", "The window ID cannot name a Windows window.");
     }
 
     @Override public ObjectNode execute(InputRequest request, Runnable gate, long deadline) {
@@ -464,8 +480,8 @@ final class WindowsInputDriver implements InputDriver {
                 if (request.kind == InputRequest.Kind.KEY_DOWN && held.size() >= InputRequest.HELD_KEY_LIMIT)
                     throw refused("PRECONDITION_FAILED", "This session holds too many keys.");
             }
-            window = owned(request.window, request.processId);
-            if (value(User32.INSTANCE.GetAncestor(window, GA_ROOT)) != request.window)
+            window = owned(nativeWindow(request.window, false), request.processId);
+            if (value(User32.INSTANCE.GetAncestor(window, GA_ROOT)) != value(window))
                 throw refused("PRECONDITION_FAILED", "The target must be a top-level window.");
             if (!User32.INSTANCE.IsWindowVisible(window) || Natives.INSTANCE.IsIconic(window))
                 throw refused("PRECONDITION_FAILED", "The target window is hidden or minimized.");
@@ -500,7 +516,7 @@ final class WindowsInputDriver implements InputDriver {
         private boolean belongs(HWND other) {
             if (other == null) return false;
             HWND root = User32.INSTANCE.GetAncestor(other, GA_ROOT);
-            if (value(root) == request.window) return true;
+            if (value(root) == value(window)) return true;
             return processOf(root) == request.processId && value(User32.INSTANCE.GetAncestor(root, GA_ROOTOWNER))
                     == value(User32.INSTANCE.GetAncestor(window, GA_ROOTOWNER));
         }
@@ -527,7 +543,7 @@ final class WindowsInputDriver implements InputDriver {
         private void requireQuiet() {
             for (int vk : USER_HELD_KEYS) {
                 boolean ours = false;
-                for (InputKeys.Key key : held) ours |= key.vk == vk;
+                for (InputKeys.Key key : held) ours |= WindowsKeys.virtualKey(key) == vk;
                 if (!ours && User32.INSTANCE.GetAsyncKeyState(vk) < 0)
                     throw refused("USER_INPUT_CONFLICT", "A mouse button or modifier key is held down.");
             }
@@ -600,7 +616,7 @@ final class WindowsInputDriver implements InputDriver {
                 if (job.cancelled) throw refused("TIMEOUT", "The request expired before any input was sent.");
             }
             gate.run();
-            owned(request.window, request.processId);
+            owned(nativeWindow(request.window, false), request.processId);
             if (request.kind != InputRequest.Kind.ACTIVATE) {
                 if (monitor == null || monitor.unhealthy()) {
                     if (monitor != null) {
@@ -749,7 +765,7 @@ final class WindowsInputDriver implements InputDriver {
             dispatch();
             User32.INSTANCE.SetForegroundWindow(window);
             long until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(OBSERVE_MILLIS);
-            while (value(User32.INSTANCE.GetForegroundWindow()) != request.window) {
+            while (value(User32.INSTANCE.GetForegroundWindow()) != value(window)) {
                 if (System.nanoTime() >= until)
                     throw refused("FOREGROUND_MISMATCH", "Windows did not bring the window to the foreground.");
                 pause(5);
@@ -913,7 +929,7 @@ final class WindowsInputDriver implements InputDriver {
                     gate.run();
                     check.run();
                     requireQuiet();
-                    if (User32.INSTANCE.GetAsyncKeyState(v.vk) < 0)
+                    if (User32.INSTANCE.GetAsyncKeyState(WindowsKeys.virtualKey(v)) < 0)
                         throw refused("USER_INPUT_CONFLICT", "The paste key is held down.");
                     clipboard.arm(request.clipboardTimeoutMs);
                 });
@@ -927,7 +943,7 @@ final class WindowsInputDriver implements InputDriver {
         }
 
         private HWND pasteFocus() {
-            if (value(User32.INSTANCE.GetForegroundWindow()) != request.window)
+            if (value(User32.INSTANCE.GetForegroundWindow()) != value(window))
                 throw refused("FOREGROUND_MISMATCH", "Paste requires the exact target window in the foreground.");
             WinUser.GUITHREADINFO info = new WinUser.GUITHREADINFO();
             info.cbSize = info.size();
@@ -979,8 +995,8 @@ final class WindowsInputDriver implements InputDriver {
     }
 
     private WinUser.INPUT key(InputKeys.Key key, boolean up) {
-        return keyboardEvent(key.vk, Natives.INSTANCE.MapVirtualKeyW(key.vk, 0) & 0xFFFF,
-                (key.extended ? KEY_EXTENDED : 0) | (up ? KEY_UP : 0));
+        return keyboardEvent(WindowsKeys.virtualKey(key), Natives.INSTANCE.MapVirtualKeyW(WindowsKeys.virtualKey(key), 0) & 0xFFFF,
+                (WindowsKeys.extended(key) ? KEY_EXTENDED : 0) | (up ? KEY_UP : 0));
     }
 
     private WinUser.INPUT unicode(char character, boolean up) {

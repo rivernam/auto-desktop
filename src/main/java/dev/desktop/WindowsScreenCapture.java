@@ -20,41 +20,13 @@ import java.awt.geom.Area;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.function.IntPredicate;
 
 import static dev.desktop.ScreenCaptureSession.*;
 import static dev.desktop.WindowsInputDriver.optional;
 
 /** Acquires unencoded, top-down BGRX desktop pixels in the physical input coordinate space. */
-final class WindowsScreenCapture {
+final class WindowsScreenCapture implements ScreenCaptureDriver {
     private static final int CAPTURE_BLIT = 0x40CC0020;
-
-    static final class Frame {
-        final Rect bounds;
-        final byte[] pixels;
-
-        Frame(Rect bounds, byte[] pixels) {
-            this.bounds = bounds;
-            this.pixels = pixels;
-        }
-    }
-
-    static final class Target {
-        final String scope, monitor;
-        final long window;
-        final int pid;
-        final Rect region;
-        final IntPredicate allowed;
-
-        Target(String scope, String monitor, long window, int pid, Rect region, IntPredicate allowed) {
-            this.scope = scope;
-            this.monitor = monitor;
-            this.window = window;
-            this.pid = pid;
-            this.region = region;
-            this.allowed = allowed;
-        }
-    }
 
     private static final class Monitor {
         final String id;
@@ -76,7 +48,13 @@ final class WindowsScreenCapture {
         }
     }
 
-    static ObjectNode listMonitors() {
+    @Override public String backend() { return "gdi"; }
+
+    @Override public boolean available() { return Platform.isWindows(); }
+
+    @Override public void validateWindowId(String window) { parseWindow(window); }
+
+    @Override public ObjectNode listMonitors() {
         boolean singleMonitor = prepare();
         List<Monitor> monitors = monitors(singleMonitor);
         ObjectNode result = object().set("virtualBounds", bounds(virtualBounds(monitors)));
@@ -86,7 +64,7 @@ final class WindowsScreenCapture {
         return result;
     }
 
-    static Frame capture(Target target) {
+    @Override public Frame capture(Target target) {
         if (target.pid != 0 && !target.allowed.test(target.pid))
             throw error("PERMISSION_DENIED", "The window process must be allowed.");
         boolean singleMonitor = prepare();
@@ -125,13 +103,7 @@ final class WindowsScreenCapture {
         for (int i = 0; i < monitors.size(); i++)
             if (!monitors.get(i).sameAs(after.get(i))) throw changed();
         if (target.pid != 0 && !same(area, windowBounds(target))) throw changed();
-        boolean nonBlack = false;
-        for (int i = 0; i < pixels.length; i += 4) {
-            int rgb = pixels[i] | pixels[i + 1] | pixels[i + 2];
-            pixels[i + 3] = 0;
-            if (rgb != 0) nonBlack = true;
-        }
-        if (!nonBlack) throw error("CAPTURE_UNAVAILABLE", "GDI returned an entirely black frame.");
+        for (int i = 3; i < pixels.length; i += 4) pixels[i] = 0;
         return new Frame(area, pixels);
     }
 
@@ -173,7 +145,7 @@ final class WindowsScreenCapture {
 
     private static Rect windowBounds(Target target) {
         User32 user = User32.INSTANCE;
-        HWND window = new HWND(new Pointer(target.window));
+        HWND window = new HWND(new Pointer(parseWindow(target.window)));
         if (!user.IsWindow(window) || WindowsInputDriver.processOf(window) != target.pid
                 || !window.equals(user.GetAncestor(window, 2)))
             throw error("WINDOW_NOT_FOUND", "No top-level window with that process and handle exists.");
@@ -295,5 +267,10 @@ final class WindowsScreenCapture {
 
     private static AgentException failed() { return error("CAPTURE_FAILED", "A GDI operation failed."); }
 
-    private WindowsScreenCapture() {}
+    private static long parseWindow(String id) {
+        if (!id.matches("[1-9][0-9]{0,9}")) throw invalid("Invalid windowId.");
+        long window = Long.parseLong(id);
+        if (window > 0xffffffffL) throw invalid("Invalid windowId.");
+        return window;
+    }
 }

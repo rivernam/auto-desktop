@@ -95,6 +95,10 @@ java -XX:+UseSerialGC -Xms16m -jar target/desktop-agent.jar --backend multi --al
 
 Java와 C++ 모두 `--allow-capture desktop`으로 화면 이미지 캡처를 켠다. 가상 화면, 모니터 또는 지정 영역을 PNG, JPEG, 원본 BGRX 픽셀로 읽을 수 있다. 특정 창은 `--allow-capture window` 및 `--allow-pid PID`를 추가로 지정한다. 이미지 요청은 `captureScreen`, 이미지 전송은 `readCapture`를 쓴다. [화면 캡처 API 및 검증](docs/SCREEN-CAPTURE.md)
 
+## Linux X11 PoC
+
+Ubuntu 22.04 X11에서 Java와 C++ 에이전트를 `--backend x11`로 실행할 수 있다. EWMH 창 탐색, AT-SPI2 접근성, XTest 입력, XGetImage 캡처가 기존 NDJSON API에 연결된다. [필요 패키지, 시작 옵션 및 재현 시험](docs/X11-POC.md)
+
 ## 문서
 
 - [PowerShell·JNA 직접 COM·C# 워커 비교와 권고](docs/WINDOWS-BACKENDS.md)

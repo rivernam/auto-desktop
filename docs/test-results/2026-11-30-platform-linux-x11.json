@@ -1,0 +1,4627 @@
+{
+  "osRelease": "PRETTY_NAME=\"Ubuntu 22.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"22.04\"\nVERSION=\"22.04.5 LTS (Jammy Jellyfish)\"\nVERSION_CODENAME=jammy\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=jammy\n",
+  "kernel": "6.18.33.2-microsoft-standard-WSL2",
+  "display": ":99",
+  "sessionType": "x11",
+  "uid": 1000,
+  "testDisplay": "Xvfb",
+  "windowManager": "Openbox",
+  "agents": {
+    "java": {
+      "command": [
+        "java",
+        "-XX:+UseSerialGC",
+        "-jar",
+        "/out/desktop-agent-linux.jar"
+      ],
+      "trace": [
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "backend": "ATSPI",
+              "available": true,
+              "physicalInput": false,
+              "screenshot": false,
+              "windowDiscovery": true,
+              "operations": [
+                "listWindows",
+                "snapshot",
+                "findElement",
+                "getElementInfo",
+                "invoke",
+                "defaultAction"
+              ],
+              "screenCapture": {
+                "backend": "x11",
+                "available": true,
+                "maxPixels": 16777216,
+                "maxBytes": 67108864,
+                "chunkBytes": 46080,
+                "retentionMs": 60000,
+                "allowedScopes": [],
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ]
+              }
+            }
+          },
+          "roundTripMicros": 537656
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "2",
+            "scope": "desktop"
+          },
+          "response": {
+            "id": "2",
+            "ok": false,
+            "error": {
+              "code": "PERMISSION_DENIED",
+              "message": "Capture scope was not enabled."
+            }
+          },
+          "roundTripMicros": 7447
+        },
+        {
+          "request": {
+            "op": "snapshot",
+            "id": "3",
+            "windowId": "x11:4194307"
+          },
+          "response": {
+            "id": "3",
+            "ok": true,
+            "result": {
+              "snapshotId": "3b2455b1-9c58-461b-acc1-7c01d7c34f9c",
+              "windowId": "x11:4194307",
+              "truncated": false,
+              "elements": [
+                {
+                  "role": "Window",
+                  "name": "Desktop X11 fixture",
+                  "backend": "ATSPI",
+                  "nativeRole": "frame",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 293,
+                    "y": 264,
+                    "width": 440,
+                    "height": 280
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [],
+                  "ref": "d1d9012b-84eb-471e-9598-c5bc67a0a661",
+                  "parentRef": null
+                },
+                {
+                  "role": "Pane",
+                  "name": "",
+                  "backend": "ATSPI",
+                  "nativeRole": "filler",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 313,
+                    "y": 284,
+                    "width": 400,
+                    "height": 240
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [],
+                  "ref": "ce54d7d7-0568-45d4-a733-abb81524e84d",
+                  "parentRef": "d1d9012b-84eb-471e-9598-c5bc67a0a661"
+                },
+                {
+                  "role": "Button",
+                  "name": "Fixture action",
+                  "backend": "ATSPI",
+                  "nativeRole": "push button",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 313,
+                    "y": 284,
+                    "width": 400,
+                    "height": 34
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [
+                    "defaultAction",
+                    "invoke"
+                  ],
+                  "ref": "76a07e27-975a-4153-9d3a-3e3237048966",
+                  "parentRef": "ce54d7d7-0568-45d4-a733-abb81524e84d"
+                },
+                {
+                  "role": "Edit",
+                  "name": "Fixture text",
+                  "backend": "ATSPI",
+                  "nativeRole": "text",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 313,
+                    "y": 330,
+                    "width": 400,
+                    "height": 34
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [
+                    "defaultAction",
+                    "invoke"
+                  ],
+                  "ref": "48970ef3-c5e9-4796-9c49-0738d5d917dc",
+                  "parentRef": "ce54d7d7-0568-45d4-a733-abb81524e84d"
+                },
+                {
+                  "role": "drawing area",
+                  "name": "",
+                  "backend": "ATSPI",
+                  "nativeRole": "drawing area",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 313,
+                    "y": 376,
+                    "width": 160,
+                    "height": 80
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [],
+                  "ref": "3ac3cfcf-326f-4960-89f4-a9774dd32757",
+                  "parentRef": "ce54d7d7-0568-45d4-a733-abb81524e84d"
+                }
+              ]
+            }
+          },
+          "roundTripMicros": 41346
+        },
+        {
+          "request": {
+            "op": "findElement",
+            "id": "4",
+            "snapshotId": "3b2455b1-9c58-461b-acc1-7c01d7c34f9c",
+            "locator": {
+              "name": "Fixture action"
+            }
+          },
+          "response": {
+            "id": "4",
+            "ok": true,
+            "result": {
+              "role": "Button",
+              "name": "Fixture action",
+              "backend": "ATSPI",
+              "nativeRole": "push button",
+              "offscreen": false,
+              "bounds": {
+                "x": 313,
+                "y": 284,
+                "width": 400,
+                "height": 34
+              },
+              "processId": 623,
+              "enabled": true,
+              "actions": [
+                "defaultAction",
+                "invoke"
+              ],
+              "ref": "76a07e27-975a-4153-9d3a-3e3237048966",
+              "parentRef": "ce54d7d7-0568-45d4-a733-abb81524e84d"
+            }
+          },
+          "roundTripMicros": 6085
+        },
+        {
+          "request": {
+            "op": "defaultAction",
+            "id": "5",
+            "ref": "76a07e27-975a-4153-9d3a-3e3237048966"
+          },
+          "response": {
+            "id": "5",
+            "ok": false,
+            "error": {
+              "code": "PERMISSION_DENIED",
+              "message": "The process and action must both be allowed."
+            }
+          },
+          "roundTripMicros": 5447
+        },
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "backend": "ATSPI",
+              "available": false,
+              "reason": "A local X11 user session is unavailable.",
+              "physicalInput": false,
+              "screenshot": false,
+              "operations": [],
+              "screenCapture": {
+                "backend": "x11",
+                "available": false,
+                "maxPixels": 16777216,
+                "maxBytes": 67108864,
+                "chunkBytes": 46080,
+                "retentionMs": 60000,
+                "allowedScopes": [],
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ]
+              }
+            }
+          },
+          "roundTripMicros": 370596
+        },
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "backend": "ATSPI",
+              "available": false,
+              "reason": "A local X11 user session is unavailable.",
+              "physicalInput": false,
+              "screenshot": false,
+              "operations": [],
+              "screenCapture": {
+                "backend": "x11",
+                "available": false,
+                "maxPixels": 16777216,
+                "maxBytes": 67108864,
+                "chunkBytes": 46080,
+                "retentionMs": 60000,
+                "allowedScopes": [],
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ]
+              }
+            }
+          },
+          "roundTripMicros": 544727
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "2",
+            "scope": "desktop"
+          },
+          "response": {
+            "id": "2",
+            "ok": false,
+            "error": {
+              "code": "CAPTURE_UNAVAILABLE",
+              "message": "A local X11 user session is unavailable."
+            }
+          },
+          "roundTripMicros": 10609
+        },
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "backend": "ATSPI",
+              "available": false,
+              "reason": "A local X11 user session is unavailable.",
+              "physicalInput": false,
+              "screenshot": false,
+              "operations": [],
+              "screenCapture": {
+                "backend": "x11",
+                "available": false,
+                "maxPixels": 16777216,
+                "maxBytes": 67108864,
+                "chunkBytes": 46080,
+                "retentionMs": 60000,
+                "allowedScopes": [],
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ]
+              }
+            }
+          },
+          "roundTripMicros": 410505
+        },
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "backend": "ATSPI",
+              "available": false,
+              "physicalInput": false,
+              "screenshot": false,
+              "windowDiscovery": true,
+              "operations": [
+                "listWindows"
+              ],
+              "reason": "The local AT-SPI2 accessibility session is unavailable.",
+              "screenCapture": {
+                "backend": "x11",
+                "available": true,
+                "maxPixels": 16777216,
+                "maxBytes": 67108864,
+                "chunkBytes": 46080,
+                "retentionMs": 60000,
+                "allowedScopes": [],
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ]
+              }
+            }
+          },
+          "roundTripMicros": 476598
+        },
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "backend": "ATSPI",
+              "available": true,
+              "physicalInput": true,
+              "screenshot": true,
+              "windowDiscovery": true,
+              "operations": [
+                "listWindows",
+                "snapshot",
+                "findElement",
+                "getElementInfo",
+                "invoke",
+                "defaultAction",
+                "pointerMove",
+                "pointerClick",
+                "pointerDrag",
+                "pointerScroll",
+                "clickElement",
+                "keyPress",
+                "keyDown",
+                "keyUp",
+                "typeText"
+              ],
+              "input": {
+                "available": true,
+                "backend": "xtest",
+                "dpiAwareness": "physical",
+                "inputDesktop": true,
+                "integrity": "sameUser",
+                "monitors": 1,
+                "buttonsSwapped": false,
+                "virtualScreen": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1024,
+                  "height": 768
+                },
+                "textMethods": [
+                  "unicode",
+                  "virtualKey"
+                ],
+                "allowedActions": [
+                  "keyboard",
+                  "pointer"
+                ]
+              },
+              "screenCapture": {
+                "backend": "x11",
+                "available": true,
+                "maxPixels": 16777216,
+                "maxBytes": 67108864,
+                "chunkBytes": 46080,
+                "retentionMs": 60000,
+                "allowedScopes": [
+                  "desktop",
+                  "monitor",
+                  "region",
+                  "window"
+                ],
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ]
+              }
+            }
+          },
+          "roundTripMicros": 534637
+        },
+        {
+          "request": {
+            "op": "listWindows",
+            "id": "2"
+          },
+          "response": {
+            "id": "2",
+            "ok": true,
+            "result": [
+              {
+                "windowId": "x11:4194307",
+                "name": "Desktop X11 fixture",
+                "processId": 623
+              }
+            ]
+          },
+          "roundTripMicros": 19025
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "3",
+            "scope": "window",
+            "windowId": "x11:4194307",
+            "processId": 607
+          },
+          "response": {
+            "id": "3",
+            "ok": false,
+            "error": {
+              "code": "PERMISSION_DENIED",
+              "message": "The X11 target process is not allowed."
+            }
+          },
+          "roundTripMicros": 12499
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "4",
+            "scope": "region",
+            "x": -50000,
+            "y": 0,
+            "width": 20,
+            "height": 20
+          },
+          "response": {
+            "id": "4",
+            "ok": false,
+            "error": {
+              "code": "CAPTURE_UNAVAILABLE",
+              "message": "The X11 pixels or window visibility could not be verified."
+            }
+          },
+          "roundTripMicros": 6407
+        },
+        {
+          "request": {
+            "op": "snapshot",
+            "id": "5",
+            "windowId": "x11:4194307"
+          },
+          "response": {
+            "id": "5",
+            "ok": true,
+            "result": {
+              "snapshotId": "e794c0b3-09ae-4bbe-b779-b7c0ee56ccd5",
+              "windowId": "x11:4194307",
+              "truncated": false,
+              "elements": [
+                {
+                  "role": "Window",
+                  "name": "Desktop X11 fixture",
+                  "backend": "ATSPI",
+                  "nativeRole": "frame",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 293,
+                    "y": 264,
+                    "width": 440,
+                    "height": 280
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [],
+                  "ref": "ed42821f-ebd9-478b-907f-b286d2493ac9",
+                  "parentRef": null
+                },
+                {
+                  "role": "Pane",
+                  "name": "",
+                  "backend": "ATSPI",
+                  "nativeRole": "filler",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 313,
+                    "y": 284,
+                    "width": 400,
+                    "height": 240
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [],
+                  "ref": "3247e837-6115-4aef-8f3c-564acf997dcb",
+                  "parentRef": "ed42821f-ebd9-478b-907f-b286d2493ac9"
+                },
+                {
+                  "role": "Button",
+                  "name": "Fixture action",
+                  "backend": "ATSPI",
+                  "nativeRole": "push button",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 313,
+                    "y": 284,
+                    "width": 400,
+                    "height": 34
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [
+                    "defaultAction",
+                    "invoke"
+                  ],
+                  "ref": "b72107de-075f-49ef-bdc9-1fee7a56bab5",
+                  "parentRef": "3247e837-6115-4aef-8f3c-564acf997dcb"
+                },
+                {
+                  "role": "Edit",
+                  "name": "Fixture text",
+                  "backend": "ATSPI",
+                  "nativeRole": "text",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 313,
+                    "y": 330,
+                    "width": 400,
+                    "height": 34
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [
+                    "defaultAction",
+                    "invoke"
+                  ],
+                  "ref": "2899df86-bb3e-4485-af43-ef681eb76cc8",
+                  "parentRef": "3247e837-6115-4aef-8f3c-564acf997dcb"
+                },
+                {
+                  "role": "drawing area",
+                  "name": "",
+                  "backend": "ATSPI",
+                  "nativeRole": "drawing area",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 313,
+                    "y": 376,
+                    "width": 160,
+                    "height": 80
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [],
+                  "ref": "66dc9c4c-2097-4503-93c8-76e77fc8302c",
+                  "parentRef": "3247e837-6115-4aef-8f3c-564acf997dcb"
+                }
+              ]
+            }
+          },
+          "roundTripMicros": 39327
+        },
+        {
+          "request": {
+            "op": "findElement",
+            "id": "6",
+            "snapshotId": "e794c0b3-09ae-4bbe-b779-b7c0ee56ccd5",
+            "locator": {
+              "name": "Fixture action"
+            }
+          },
+          "response": {
+            "id": "6",
+            "ok": true,
+            "result": {
+              "role": "Button",
+              "name": "Fixture action",
+              "backend": "ATSPI",
+              "nativeRole": "push button",
+              "offscreen": false,
+              "bounds": {
+                "x": 313,
+                "y": 284,
+                "width": 400,
+                "height": 34
+              },
+              "processId": 623,
+              "enabled": true,
+              "actions": [
+                "defaultAction",
+                "invoke"
+              ],
+              "ref": "b72107de-075f-49ef-bdc9-1fee7a56bab5",
+              "parentRef": "3247e837-6115-4aef-8f3c-564acf997dcb"
+            }
+          },
+          "roundTripMicros": 10009
+        },
+        {
+          "request": {
+            "op": "getElementInfo",
+            "id": "7",
+            "ref": "b72107de-075f-49ef-bdc9-1fee7a56bab5"
+          },
+          "response": {
+            "id": "7",
+            "ok": true,
+            "result": {
+              "role": "Button",
+              "name": "Fixture action",
+              "backend": "ATSPI",
+              "nativeRole": "push button",
+              "offscreen": false,
+              "bounds": {
+                "x": 313,
+                "y": 284,
+                "width": 400,
+                "height": 34
+              },
+              "processId": 623,
+              "enabled": true,
+              "actions": [
+                "defaultAction",
+                "invoke"
+              ],
+              "ref": "b72107de-075f-49ef-bdc9-1fee7a56bab5",
+              "parentRef": "3247e837-6115-4aef-8f3c-564acf997dcb"
+            }
+          },
+          "roundTripMicros": 12442
+        },
+        {
+          "request": {
+            "op": "defaultAction",
+            "id": "8",
+            "ref": "b72107de-075f-49ef-bdc9-1fee7a56bab5"
+          },
+          "response": {
+            "id": "8",
+            "ok": true,
+            "result": {
+              "performed": true,
+              "effectVerified": false
+            }
+          },
+          "roundTripMicros": 13636
+        },
+        {
+          "request": {
+            "op": "listCaptureMonitors",
+            "id": "9"
+          },
+          "response": {
+            "id": "9",
+            "ok": true,
+            "result": {
+              "virtualBounds": {
+                "x": 0,
+                "y": 0,
+                "width": 1024,
+                "height": 768
+              },
+              "monitors": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "width": 1024,
+                  "height": 768,
+                  "monitorId": "x11:screen-0",
+                  "primary": true
+                }
+              ]
+            }
+          },
+          "roundTripMicros": 13664
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "10",
+            "scope": "region",
+            "format": "bgrx",
+            "x": 313,
+            "y": 376,
+            "width": 160,
+            "height": 80
+          },
+          "response": {
+            "id": "10",
+            "ok": true,
+            "result": {
+              "x": 313,
+              "y": 376,
+              "width": 160,
+              "height": 80,
+              "captureId": "ae6780c0-4356-480e-802e-625a18b8395d",
+              "format": "bgrx",
+              "bytes": 51200,
+              "captureMicros": 3613,
+              "encodeMicros": 733,
+              "chunkBytes": 46080,
+              "stride": 640
+            }
+          },
+          "roundTripMicros": 8549
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "13",
+            "captureId": "ae6780c0-4356-480e-802e-625a18b8395d"
+          },
+          "response": {
+            "id": "13",
+            "ok": true,
+            "result": {
+              "captureId": "ae6780c0-4356-480e-802e-625a18b8395d",
+              "released": true
+            }
+          },
+          "roundTripMicros": 4024
+        },
+        {
+          "request": {
+            "op": "readCapture",
+            "id": "14",
+            "captureId": "ae6780c0-4356-480e-802e-625a18b8395d",
+            "offset": 0
+          },
+          "response": {
+            "id": "14",
+            "ok": false,
+            "error": {
+              "code": "CAPTURE_NOT_FOUND",
+              "message": "Capture is absent or expired."
+            }
+          },
+          "roundTripMicros": 3621
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "15",
+            "captureId": "ae6780c0-4356-480e-802e-625a18b8395d"
+          },
+          "response": {
+            "id": "15",
+            "ok": false,
+            "error": {
+              "code": "CAPTURE_NOT_FOUND",
+              "message": "Capture is absent or expired."
+            }
+          },
+          "roundTripMicros": 5989
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "16",
+            "scope": "desktop",
+            "format": "bgrx"
+          },
+          "response": {
+            "id": "16",
+            "ok": true,
+            "result": {
+              "x": 0,
+              "y": 0,
+              "width": 1024,
+              "height": 768,
+              "captureId": "667bdb40-7110-4f70-97d6-e110cf496e19",
+              "format": "bgrx",
+              "bytes": 3145728,
+              "captureMicros": 6917,
+              "encodeMicros": 4,
+              "chunkBytes": 46080,
+              "stride": 4096
+            }
+          },
+          "roundTripMicros": 11758
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "86",
+            "captureId": "667bdb40-7110-4f70-97d6-e110cf496e19"
+          },
+          "response": {
+            "id": "86",
+            "ok": true,
+            "result": {
+              "captureId": "667bdb40-7110-4f70-97d6-e110cf496e19",
+              "released": true
+            }
+          },
+          "roundTripMicros": 4884
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "87",
+            "scope": "monitor",
+            "monitorId": "x11:screen-0",
+            "format": "png"
+          },
+          "response": {
+            "id": "87",
+            "ok": true,
+            "result": {
+              "x": 0,
+              "y": 0,
+              "width": 1024,
+              "height": 768,
+              "captureId": "dceafe7c-b567-49cf-80df-d7804ed0d594",
+              "format": "png",
+              "bytes": 9883,
+              "captureMicros": 4555,
+              "encodeMicros": 53956,
+              "chunkBytes": 46080
+            }
+          },
+          "roundTripMicros": 62835
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "89",
+            "captureId": "dceafe7c-b567-49cf-80df-d7804ed0d594"
+          },
+          "response": {
+            "id": "89",
+            "ok": true,
+            "result": {
+              "captureId": "dceafe7c-b567-49cf-80df-d7804ed0d594",
+              "released": true
+            }
+          },
+          "roundTripMicros": 3075
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "90",
+            "scope": "window",
+            "format": "jpeg",
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "90",
+            "ok": true,
+            "result": {
+              "x": 293,
+              "y": 264,
+              "width": 440,
+              "height": 280,
+              "captureId": "92cd2834-fe73-4dbb-9276-591f1cce95f1",
+              "format": "jpeg",
+              "bytes": 7346,
+              "captureMicros": 7181,
+              "encodeMicros": 15252,
+              "chunkBytes": 46080
+            }
+          },
+          "roundTripMicros": 28281
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "92",
+            "captureId": "92cd2834-fe73-4dbb-9276-591f1cce95f1"
+          },
+          "response": {
+            "id": "92",
+            "ok": true,
+            "result": {
+              "captureId": "92cd2834-fe73-4dbb-9276-591f1cce95f1",
+              "released": true
+            }
+          },
+          "roundTripMicros": 3489
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "93",
+            "scope": "window",
+            "format": "bgrx",
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "93",
+            "ok": true,
+            "result": {
+              "x": 293,
+              "y": 264,
+              "width": 440,
+              "height": 280,
+              "captureId": "09d37047-75b5-4ff2-b791-665976388c5a",
+              "format": "bgrx",
+              "bytes": 492800,
+              "captureMicros": 5042,
+              "encodeMicros": 1,
+              "chunkBytes": 46080,
+              "stride": 1760
+            }
+          },
+          "roundTripMicros": 9540
+        },
+        {
+          "request": {
+            "op": "pointerClick",
+            "id": "105",
+            "point": {
+              "x": 512,
+              "y": 300,
+              "space": "screen"
+            },
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "105",
+            "ok": true,
+            "result": {
+              "performed": true,
+              "effectVerified": false,
+              "inputSent": true,
+              "inputObserved": false,
+              "events": 3,
+              "point": {
+                "x": 512,
+                "y": 300
+              }
+            }
+          },
+          "roundTripMicros": 13075
+        },
+        {
+          "request": {
+            "op": "clickElement",
+            "id": "106",
+            "ref": "b72107de-075f-49ef-bdc9-1fee7a56bab5",
+            "quietMs": 0
+          },
+          "response": {
+            "id": "106",
+            "ok": true,
+            "result": {
+              "performed": true,
+              "effectVerified": false,
+              "inputSent": true,
+              "inputObserved": false,
+              "events": 3,
+              "point": {
+                "x": 513,
+                "y": 301
+              },
+              "backend": "ATSPI",
+              "boundsMapping": "physical"
+            }
+          },
+          "roundTripMicros": 22279
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "107",
+            "captureId": "09d37047-75b5-4ff2-b791-665976388c5a"
+          },
+          "response": {
+            "id": "107",
+            "ok": true,
+            "result": {
+              "captureId": "09d37047-75b5-4ff2-b791-665976388c5a",
+              "released": true
+            }
+          },
+          "roundTripMicros": 4746
+        },
+        {
+          "request": {
+            "op": "pointerClick",
+            "id": "108",
+            "point": {
+              "x": 512,
+              "y": 346,
+              "space": "screen"
+            },
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "108",
+            "ok": true,
+            "result": {
+              "performed": true,
+              "effectVerified": false,
+              "inputSent": true,
+              "inputObserved": false,
+              "events": 3,
+              "point": {
+                "x": 512,
+                "y": 346
+              }
+            }
+          },
+          "roundTripMicros": 7514
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "109",
+            "keys": "End",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "109",
+            "ok": true,
+            "result": {
+              "performed": true,
+              "effectVerified": false,
+              "inputSent": true,
+              "inputObserved": false,
+              "events": 2
+            }
+          },
+          "roundTripMicros": 7662
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "110",
+            "keys": "A",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "110",
+            "ok": true,
+            "result": {
+              "performed": true,
+              "effectVerified": false,
+              "inputSent": true,
+              "inputObserved": false,
+              "events": 2
+            }
+          },
+          "roundTripMicros": 5291
+        },
+        {
+          "request": {
+            "op": "typeText",
+            "id": "111",
+            "text": "X11!",
+            "method": "virtualKey",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "111",
+            "ok": true,
+            "result": {
+              "performed": true,
+              "effectVerified": false,
+              "inputSent": true,
+              "inputObserved": false,
+              "events": 12,
+              "method": "virtualKey"
+            }
+          },
+          "roundTripMicros": 6944
+        },
+        {
+          "request": {
+            "op": "typeText",
+            "id": "112",
+            "text": "한글",
+            "method": "virtualKey",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "112",
+            "ok": false,
+            "error": {
+              "code": "PRECONDITION_FAILED",
+              "message": "X11 text is limited to mapped ASCII.",
+              "inputSent": false
+            }
+          },
+          "roundTripMicros": 7485
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "113",
+            "keys": "Ctrl+Alt+F1",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "113",
+            "ok": false,
+            "error": {
+              "code": "PRECONDITION_FAILED",
+              "message": "The X11 window-manager shortcut is unsupported.",
+              "inputSent": false
+            }
+          },
+          "roundTripMicros": 6524
+        },
+        {
+          "request": {
+            "op": "keyDown",
+            "id": "114",
+            "key": "Alt",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "114",
+            "ok": true,
+            "result": {
+              "performed": true,
+              "effectVerified": false,
+              "inputSent": true,
+              "inputObserved": false,
+              "events": 1
+            }
+          },
+          "roundTripMicros": 5848
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "115",
+            "keys": "F1",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "115",
+            "ok": false,
+            "error": {
+              "code": "PRECONDITION_FAILED",
+              "message": "The X11 window-manager shortcut is unsupported.",
+              "inputSent": false,
+              "released": true
+            }
+          },
+          "roundTripMicros": 6265
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "116",
+            "keys": "Ctrl+A",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "116",
+            "ok": true,
+            "result": {
+              "performed": true,
+              "effectVerified": false,
+              "inputSent": true,
+              "inputObserved": false,
+              "events": 4
+            }
+          },
+          "roundTripMicros": 5937
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "117",
+            "keys": "Backspace",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "117",
+            "ok": true,
+            "result": {
+              "performed": true,
+              "effectVerified": false,
+              "inputSent": true,
+              "inputObserved": false,
+              "events": 2
+            }
+          },
+          "roundTripMicros": 5428
+        },
+        {
+          "request": {
+            "op": "snapshot",
+            "id": "118",
+            "windowId": "x11:4194307",
+            "scopeRef": "b72107de-075f-49ef-bdc9-1fee7a56bab5"
+          },
+          "response": {
+            "id": "118",
+            "ok": true,
+            "result": {
+              "snapshotId": "33cba326-e5ec-4e9d-8853-54eab80024b3",
+              "windowId": "x11:4194307",
+              "truncated": false,
+              "elements": [
+                {
+                  "role": "Button",
+                  "name": "Fixture action",
+                  "backend": "ATSPI",
+                  "nativeRole": "push button",
+                  "offscreen": false,
+                  "bounds": {
+                    "x": 313,
+                    "y": 284,
+                    "width": 400,
+                    "height": 34
+                  },
+                  "processId": 623,
+                  "enabled": true,
+                  "actions": [
+                    "defaultAction",
+                    "invoke"
+                  ],
+                  "ref": "ba82c706-b18a-4bdd-8ee8-ab79b28f576f",
+                  "parentRef": null
+                }
+              ]
+            }
+          },
+          "roundTripMicros": 8053
+        },
+        {
+          "request": {
+            "op": "getElementInfo",
+            "id": "119",
+            "ref": "ba82c706-b18a-4bdd-8ee8-ab79b28f576f"
+          },
+          "response": {
+            "id": "119",
+            "ok": true,
+            "result": {
+              "role": "Button",
+              "name": "Fixture action",
+              "backend": "ATSPI",
+              "nativeRole": "push button",
+              "offscreen": false,
+              "bounds": {
+                "x": 313,
+                "y": 284,
+                "width": 400,
+                "height": 34
+              },
+              "processId": 623,
+              "enabled": true,
+              "actions": [
+                "defaultAction",
+                "invoke"
+              ],
+              "ref": "ba82c706-b18a-4bdd-8ee8-ab79b28f576f",
+              "parentRef": null
+            }
+          },
+          "roundTripMicros": 7995
+        }
+      ],
+      "images": [
+        {
+          "scope": "desktop",
+          "image": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 768,
+            "captureId": "667bdb40-7110-4f70-97d6-e110cf496e19",
+            "format": "bgrx",
+            "bytes": 3145728,
+            "captureMicros": 6917,
+            "encodeMicros": 4,
+            "chunkBytes": 46080,
+            "stride": 4096
+          },
+          "chunks": 69,
+          "transferMicros": 382823,
+          "sha256": "671fe1b7e614fbfc3d903f8277ae6ce5550366cdb97e1b7978cde4ee4e12fb5d"
+        },
+        {
+          "scope": "monitor",
+          "image": {
+            "x": 0,
+            "y": 0,
+            "width": 1024,
+            "height": 768,
+            "captureId": "dceafe7c-b567-49cf-80df-d7804ed0d594",
+            "format": "png",
+            "bytes": 9883,
+            "captureMicros": 4555,
+            "encodeMicros": 53956,
+            "chunkBytes": 46080
+          },
+          "chunks": 1,
+          "transferMicros": 3471,
+          "sha256": "3c045c7c6a87d025c4922feb3a9b0983cc3c0c8bcc01f71ff73ace31671ce02e"
+        },
+        {
+          "scope": "window",
+          "image": {
+            "x": 293,
+            "y": 264,
+            "width": 440,
+            "height": 280,
+            "captureId": "92cd2834-fe73-4dbb-9276-591f1cce95f1",
+            "format": "jpeg",
+            "bytes": 7346,
+            "captureMicros": 7181,
+            "encodeMicros": 15252,
+            "chunkBytes": 46080
+          },
+          "chunks": 1,
+          "transferMicros": 3990,
+          "sha256": "3dda70ae0313deb14d75461c595f878e8049dbc6985a53a2f0899f33ec2916bb"
+        },
+        {
+          "scope": "window",
+          "image": {
+            "x": 293,
+            "y": 264,
+            "width": 440,
+            "height": 280,
+            "captureId": "09d37047-75b5-4ff2-b791-665976388c5a",
+            "format": "bgrx",
+            "bytes": 492800,
+            "captureMicros": 5042,
+            "encodeMicros": 1,
+            "chunkBytes": 46080,
+            "stride": 1760
+          },
+          "chunks": 11,
+          "transferMicros": 52914,
+          "sha256": "6a420b84ee4b30fb6098adb7c0215da63b2278dba1b524d7380c16a901b84915"
+        }
+      ],
+      "solidBlack": {
+        "image": {
+          "x": 313,
+          "y": 376,
+          "width": 160,
+          "height": 80,
+          "captureId": "ae6780c0-4356-480e-802e-625a18b8395d",
+          "format": "bgrx",
+          "bytes": 51200,
+          "captureMicros": 3613,
+          "encodeMicros": 733,
+          "chunkBytes": 46080,
+          "stride": 640
+        },
+        "chunks": 2,
+        "transferMicros": 9648,
+        "sha256": "16fa66a7dc98d93f2a4c5d20baf5177f59c4c37fc62face65690c11c15fe6ff9"
+      },
+      "pointerEvidence": {
+        "screenPoint": {
+          "x": 512,
+          "y": 300
+        },
+        "firstClick": {
+          "x": 512,
+          "y": 300
+        },
+        "elementClick": {
+          "x": 513,
+          "y": 301
+        }
+      },
+      "fixture": {
+        "baseline": {
+          "pid": 623,
+          "windowId": "x11:4194307",
+          "wmReady": true,
+          "clicks": 0,
+          "textBytes": [],
+          "pointer": {
+            "x": 512,
+            "y": 384
+          },
+          "button": {
+            "x": 313,
+            "y": 284,
+            "width": 400,
+            "height": 34
+          },
+          "entry": {
+            "x": 313,
+            "y": 330,
+            "width": 400,
+            "height": 34
+          },
+          "black": {
+            "x": 313,
+            "y": 376,
+            "width": 160,
+            "height": 80
+          }
+        },
+        "after": {
+          "pid": 623,
+          "windowId": "x11:4194307",
+          "wmReady": true,
+          "clicks": 3,
+          "textBytes": [
+            97,
+            88,
+            49,
+            49,
+            33
+          ],
+          "pointer": {
+            "x": 512,
+            "y": 346
+          },
+          "button": {
+            "x": 313,
+            "y": 284,
+            "width": 400,
+            "height": 34
+          },
+          "entry": {
+            "x": 313,
+            "y": 330,
+            "width": 400,
+            "height": 34
+          },
+          "black": {
+            "x": 313,
+            "y": 376,
+            "width": 160,
+            "height": 80
+          }
+        }
+      },
+      "performance": [
+        {
+          "width": 320,
+          "height": 240,
+          "format": "bgrx",
+          "durationSeconds": 0.3803402810000307,
+          "fps": 21.03379631251667,
+          "cpuOneCorePercent": 28.921469929710447,
+          "before": {
+            "cpuSeconds": 1.39,
+            "rssKiB": 136980,
+            "hwmKiB": 136980,
+            "threads": 19,
+            "descriptors": 12
+          },
+          "after": {
+            "cpuSeconds": 1.5,
+            "rssKiB": 145876,
+            "hwmKiB": 145876,
+            "threads": 19,
+            "descriptors": 12
+          },
+          "samples": [
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 6987,
+              "encodeMicros": 1,
+              "metadataMicros": 11945,
+              "transferMicros": 28293,
+              "endToEndMicros": 40254
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1600,
+              "encodeMicros": 2,
+              "metadataMicros": 5610,
+              "transferMicros": 28382,
+              "endToEndMicros": 34011
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1327,
+              "encodeMicros": 2,
+              "metadataMicros": 5463,
+              "transferMicros": 27294,
+              "endToEndMicros": 32781
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1330,
+              "encodeMicros": 2,
+              "metadataMicros": 5676,
+              "transferMicros": 32074,
+              "endToEndMicros": 37772
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1293,
+              "encodeMicros": 1,
+              "metadataMicros": 5074,
+              "transferMicros": 31231,
+              "endToEndMicros": 36322
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1205,
+              "encodeMicros": 2,
+              "metadataMicros": 5047,
+              "transferMicros": 78592,
+              "endToEndMicros": 83668
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1431,
+              "encodeMicros": 2,
+              "metadataMicros": 5531,
+              "transferMicros": 27075,
+              "endToEndMicros": 32626
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1234,
+              "encodeMicros": 1,
+              "metadataMicros": 5247,
+              "transferMicros": 27623,
+              "endToEndMicros": 32897
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 1327,
+              "p95": 6987,
+              "p99": 6987
+            },
+            "encodeMicros": {
+              "p50": 2,
+              "p95": 2,
+              "p99": 2
+            },
+            "metadataMicros": {
+              "p50": 5463,
+              "p95": 11945,
+              "p99": 11945
+            },
+            "transferMicros": {
+              "p50": 28293,
+              "p95": 78592,
+              "p99": 78592
+            },
+            "endToEndMicros": {
+              "p50": 34011,
+              "p95": 83668,
+              "p99": 83668
+            }
+          }
+        },
+        {
+          "width": 320,
+          "height": 240,
+          "format": "png",
+          "durationSeconds": 0.12575496800002384,
+          "fps": 63.61577699259153,
+          "cpuOneCorePercent": 143.1354982333309,
+          "before": {
+            "cpuSeconds": 1.53,
+            "rssKiB": 146280,
+            "hwmKiB": 146280,
+            "threads": 19,
+            "descriptors": 12
+          },
+          "after": {
+            "cpuSeconds": 1.71,
+            "rssKiB": 153216,
+            "hwmKiB": 153216,
+            "threads": 20,
+            "descriptors": 12
+          },
+          "samples": [
+            {
+              "bytes": 302,
+              "chunks": 1,
+              "captureMicros": 1161,
+              "encodeMicros": 5386,
+              "metadataMicros": 11262,
+              "transferMicros": 3565,
+              "endToEndMicros": 14831
+            },
+            {
+              "bytes": 302,
+              "chunks": 1,
+              "captureMicros": 1132,
+              "encodeMicros": 1572,
+              "metadataMicros": 6913,
+              "transferMicros": 3600,
+              "endToEndMicros": 10517
+            },
+            {
+              "bytes": 302,
+              "chunks": 1,
+              "captureMicros": 1157,
+              "encodeMicros": 1619,
+              "metadataMicros": 7833,
+              "transferMicros": 3867,
+              "endToEndMicros": 11704
+            },
+            {
+              "bytes": 302,
+              "chunks": 1,
+              "captureMicros": 1218,
+              "encodeMicros": 1530,
+              "metadataMicros": 7352,
+              "transferMicros": 3662,
+              "endToEndMicros": 11018
+            },
+            {
+              "bytes": 302,
+              "chunks": 1,
+              "captureMicros": 1235,
+              "encodeMicros": 1587,
+              "metadataMicros": 7367,
+              "transferMicros": 7097,
+              "endToEndMicros": 14468
+            },
+            {
+              "bytes": 302,
+              "chunks": 1,
+              "captureMicros": 1600,
+              "encodeMicros": 2004,
+              "metadataMicros": 9275,
+              "transferMicros": 3485,
+              "endToEndMicros": 12764
+            },
+            {
+              "bytes": 302,
+              "chunks": 1,
+              "captureMicros": 1247,
+              "encodeMicros": 1698,
+              "metadataMicros": 6993,
+              "transferMicros": 3797,
+              "endToEndMicros": 10794
+            },
+            {
+              "bytes": 302,
+              "chunks": 1,
+              "captureMicros": 1402,
+              "encodeMicros": 1682,
+              "metadataMicros": 6945,
+              "transferMicros": 3793,
+              "endToEndMicros": 10743
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 1218,
+              "p95": 1600,
+              "p99": 1600
+            },
+            "encodeMicros": {
+              "p50": 1619,
+              "p95": 5386,
+              "p99": 5386
+            },
+            "metadataMicros": {
+              "p50": 7352,
+              "p95": 11262,
+              "p99": 11262
+            },
+            "transferMicros": {
+              "p50": 3662,
+              "p95": 7097,
+              "p99": 7097
+            },
+            "endToEndMicros": {
+              "p50": 11018,
+              "p95": 14831,
+              "p99": 14831
+            }
+          }
+        },
+        {
+          "width": 320,
+          "height": 240,
+          "format": "jpeg",
+          "durationSeconds": 0.12535500599994975,
+          "fps": 63.81875168194884,
+          "cpuOneCorePercent": 55.84140772170528,
+          "before": {
+            "cpuSeconds": 1.73,
+            "rssKiB": 153684,
+            "hwmKiB": 153684,
+            "threads": 20,
+            "descriptors": 12
+          },
+          "after": {
+            "cpuSeconds": 1.8,
+            "rssKiB": 153940,
+            "hwmKiB": 153940,
+            "threads": 19,
+            "descriptors": 12
+          },
+          "samples": [
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1414,
+              "encodeMicros": 1270,
+              "metadataMicros": 6868,
+              "transferMicros": 3416,
+              "endToEndMicros": 10287
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1177,
+              "encodeMicros": 927,
+              "metadataMicros": 6306,
+              "transferMicros": 3445,
+              "endToEndMicros": 9754
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1241,
+              "encodeMicros": 938,
+              "metadataMicros": 6523,
+              "transferMicros": 3591,
+              "endToEndMicros": 10118
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1173,
+              "encodeMicros": 886,
+              "metadataMicros": 6003,
+              "transferMicros": 3470,
+              "endToEndMicros": 9477
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1221,
+              "encodeMicros": 917,
+              "metadataMicros": 5743,
+              "transferMicros": 5948,
+              "endToEndMicros": 11704
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1219,
+              "encodeMicros": 894,
+              "metadataMicros": 6174,
+              "transferMicros": 12899,
+              "endToEndMicros": 19076
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1232,
+              "encodeMicros": 880,
+              "metadataMicros": 6010,
+              "transferMicros": 3463,
+              "endToEndMicros": 9477
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1231,
+              "encodeMicros": 896,
+              "metadataMicros": 6488,
+              "transferMicros": 4856,
+              "endToEndMicros": 11348
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 1221,
+              "p95": 1414,
+              "p99": 1414
+            },
+            "encodeMicros": {
+              "p50": 896,
+              "p95": 1270,
+              "p99": 1270
+            },
+            "metadataMicros": {
+              "p50": 6174,
+              "p95": 6868,
+              "p99": 6868
+            },
+            "transferMicros": {
+              "p50": 3470,
+              "p95": 12899,
+              "p99": 12899
+            },
+            "endToEndMicros": {
+              "p50": 10118,
+              "p95": 19076,
+              "p99": 19076
+            }
+          }
+        },
+        {
+          "width": 640,
+          "height": 480,
+          "format": "bgrx",
+          "durationSeconds": 1.2399133380000649,
+          "fps": 6.452063829641279,
+          "cpuOneCorePercent": 20.969207446334156,
+          "before": {
+            "cpuSeconds": 1.84,
+            "rssKiB": 154372,
+            "hwmKiB": 154372,
+            "threads": 19,
+            "descriptors": 12
+          },
+          "after": {
+            "cpuSeconds": 2.1,
+            "rssKiB": 161256,
+            "hwmKiB": 161256,
+            "threads": 19,
+            "descriptors": 12
+          },
+          "samples": [
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 1848,
+              "encodeMicros": 1,
+              "metadataMicros": 7800,
+              "transferMicros": 100847,
+              "endToEndMicros": 108771
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 1701,
+              "encodeMicros": 2,
+              "metadataMicros": 5618,
+              "transferMicros": 238649,
+              "endToEndMicros": 244386
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 1548,
+              "encodeMicros": 1,
+              "metadataMicros": 11909,
+              "transferMicros": 135157,
+              "endToEndMicros": 147459
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 1781,
+              "encodeMicros": 1,
+              "metadataMicros": 5892,
+              "transferMicros": 200828,
+              "endToEndMicros": 206824
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 1685,
+              "encodeMicros": 1,
+              "metadataMicros": 5033,
+              "transferMicros": 112381,
+              "endToEndMicros": 117497
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 1611,
+              "encodeMicros": 1,
+              "metadataMicros": 13519,
+              "transferMicros": 111888,
+              "endToEndMicros": 125482
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 1576,
+              "encodeMicros": 11,
+              "metadataMicros": 5218,
+              "transferMicros": 94075,
+              "endToEndMicros": 99373
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 1533,
+              "encodeMicros": 1,
+              "metadataMicros": 5280,
+              "transferMicros": 156441,
+              "endToEndMicros": 161793
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 1611,
+              "p95": 1848,
+              "p99": 1848
+            },
+            "encodeMicros": {
+              "p50": 1,
+              "p95": 11,
+              "p99": 11
+            },
+            "metadataMicros": {
+              "p50": 5618,
+              "p95": 13519,
+              "p99": 13519
+            },
+            "transferMicros": {
+              "p50": 112381,
+              "p95": 238649,
+              "p99": 238649
+            },
+            "endToEndMicros": {
+              "p50": 125482,
+              "p95": 244386,
+              "p99": 244386
+            }
+          }
+        },
+        {
+          "width": 640,
+          "height": 480,
+          "format": "png",
+          "durationSeconds": 0.14946731700001692,
+          "fps": 53.52340672575995,
+          "cpuOneCorePercent": 187.3319235401597,
+          "before": {
+            "cpuSeconds": 2.12,
+            "rssKiB": 161256,
+            "hwmKiB": 161256,
+            "threads": 19,
+            "descriptors": 12
+          },
+          "after": {
+            "cpuSeconds": 2.4,
+            "rssKiB": 165908,
+            "hwmKiB": 165908,
+            "threads": 20,
+            "descriptors": 12
+          },
+          "samples": [
+            {
+              "bytes": 7564,
+              "chunks": 1,
+              "captureMicros": 1629,
+              "encodeMicros": 5133,
+              "metadataMicros": 11052,
+              "transferMicros": 3280,
+              "endToEndMicros": 14337
+            },
+            {
+              "bytes": 7564,
+              "chunks": 1,
+              "captureMicros": 1428,
+              "encodeMicros": 5019,
+              "metadataMicros": 10033,
+              "transferMicros": 3267,
+              "endToEndMicros": 13304
+            },
+            {
+              "bytes": 7564,
+              "chunks": 1,
+              "captureMicros": 1559,
+              "encodeMicros": 4879,
+              "metadataMicros": 10536,
+              "transferMicros": 3221,
+              "endToEndMicros": 13762
+            },
+            {
+              "bytes": 7564,
+              "chunks": 1,
+              "captureMicros": 1806,
+              "encodeMicros": 5092,
+              "metadataMicros": 10951,
+              "transferMicros": 3778,
+              "endToEndMicros": 14732
+            },
+            {
+              "bytes": 7564,
+              "chunks": 1,
+              "captureMicros": 1639,
+              "encodeMicros": 5120,
+              "metadataMicros": 13520,
+              "transferMicros": 3289,
+              "endToEndMicros": 16813
+            },
+            {
+              "bytes": 7564,
+              "chunks": 1,
+              "captureMicros": 1527,
+              "encodeMicros": 5273,
+              "metadataMicros": 10688,
+              "transferMicros": 3553,
+              "endToEndMicros": 14245
+            },
+            {
+              "bytes": 7564,
+              "chunks": 1,
+              "captureMicros": 1534,
+              "encodeMicros": 9487,
+              "metadataMicros": 14843,
+              "transferMicros": 3238,
+              "endToEndMicros": 18085
+            },
+            {
+              "bytes": 7564,
+              "chunks": 1,
+              "captureMicros": 1820,
+              "encodeMicros": 4900,
+              "metadataMicros": 10277,
+              "transferMicros": 3042,
+              "endToEndMicros": 13323
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 1559,
+              "p95": 1820,
+              "p99": 1820
+            },
+            "encodeMicros": {
+              "p50": 5092,
+              "p95": 9487,
+              "p99": 9487
+            },
+            "metadataMicros": {
+              "p50": 10688,
+              "p95": 14843,
+              "p99": 14843
+            },
+            "transferMicros": {
+              "p50": 3267,
+              "p95": 3778,
+              "p99": 3778
+            },
+            "endToEndMicros": {
+              "p50": 14245,
+              "p95": 18085,
+              "p99": 18085
+            }
+          }
+        },
+        {
+          "width": 640,
+          "height": 480,
+          "format": "jpeg",
+          "durationSeconds": 0.1408505840000771,
+          "fps": 56.79777657148813,
+          "cpuOneCorePercent": 106.49583107154017,
+          "before": {
+            "cpuSeconds": 2.42,
+            "rssKiB": 168308,
+            "hwmKiB": 168308,
+            "threads": 20,
+            "descriptors": 12
+          },
+          "after": {
+            "cpuSeconds": 2.57,
+            "rssKiB": 172720,
+            "hwmKiB": 172720,
+            "threads": 20,
+            "descriptors": 12
+          },
+          "samples": [
+            {
+              "bytes": 14606,
+              "chunks": 1,
+              "captureMicros": 1664,
+              "encodeMicros": 2494,
+              "metadataMicros": 8213,
+              "transferMicros": 3425,
+              "endToEndMicros": 11642
+            },
+            {
+              "bytes": 14606,
+              "chunks": 1,
+              "captureMicros": 1650,
+              "encodeMicros": 2705,
+              "metadataMicros": 8422,
+              "transferMicros": 3244,
+              "endToEndMicros": 11670
+            },
+            {
+              "bytes": 14606,
+              "chunks": 1,
+              "captureMicros": 1597,
+              "encodeMicros": 2549,
+              "metadataMicros": 8113,
+              "transferMicros": 3235,
+              "endToEndMicros": 11353
+            },
+            {
+              "bytes": 14606,
+              "chunks": 1,
+              "captureMicros": 1715,
+              "encodeMicros": 2626,
+              "metadataMicros": 8608,
+              "transferMicros": 3360,
+              "endToEndMicros": 11972
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 1597,
+              "encodeMicros": 2599,
+              "metadataMicros": 12369,
+              "transferMicros": 10057,
+              "endToEndMicros": 22430
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 1654,
+              "encodeMicros": 2663,
+              "metadataMicros": 8467,
+              "transferMicros": 3905,
+              "endToEndMicros": 12375
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 1500,
+              "encodeMicros": 2574,
+              "metadataMicros": 8102,
+              "transferMicros": 3974,
+              "endToEndMicros": 12081
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 1444,
+              "encodeMicros": 2478,
+              "metadataMicros": 7798,
+              "transferMicros": 6010,
+              "endToEndMicros": 13812
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 1597,
+              "p95": 1715,
+              "p99": 1715
+            },
+            "encodeMicros": {
+              "p50": 2574,
+              "p95": 2705,
+              "p99": 2705
+            },
+            "metadataMicros": {
+              "p50": 8213,
+              "p95": 12369,
+              "p99": 12369
+            },
+            "transferMicros": {
+              "p50": 3425,
+              "p95": 10057,
+              "p99": 10057
+            },
+            "endToEndMicros": {
+              "p50": 11972,
+              "p95": 22430,
+              "p99": 22430
+            }
+          }
+        }
+      ]
+    },
+    "cpp": {
+      "command": [
+        "/out/cpp-agent-linux"
+      ],
+      "trace": [
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "available": true,
+              "backend": "ATSPI",
+              "operations": [
+                "getCapabilities",
+                "listWindows",
+                "snapshot",
+                "findElement",
+                "getElementInfo",
+                "invoke",
+                "defaultAction"
+              ],
+              "physicalInput": false,
+              "platform": "linux",
+              "screenCapture": {
+                "allowedScopes": [],
+                "available": true,
+                "backend": "x11",
+                "chunkBytes": 46080,
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ],
+                "maxBytes": 67108864,
+                "maxPixels": 16777216,
+                "retentionMs": 60000
+              },
+              "screenshot": false,
+              "sessionType": "x11",
+              "windowDiscoveryAvailable": true
+            }
+          },
+          "roundTripMicros": 9336
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "2",
+            "scope": "desktop"
+          },
+          "response": {
+            "error": {
+              "code": "PERMISSION_DENIED",
+              "message": "Capture scope was not enabled."
+            },
+            "id": "2",
+            "ok": false
+          },
+          "roundTripMicros": 3720
+        },
+        {
+          "request": {
+            "op": "snapshot",
+            "id": "3",
+            "windowId": "x11:4194307"
+          },
+          "response": {
+            "id": "3",
+            "ok": true,
+            "result": {
+              "elements": [
+                {
+                  "actions": [],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 280,
+                    "width": 440,
+                    "x": 293,
+                    "y": 264
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "Desktop X11 fixture",
+                  "nativeRole": "frame",
+                  "offscreen": false,
+                  "parentRef": null,
+                  "processId": 623,
+                  "ref": "a31ef966-8f8e4ab1-9500c7a3-2",
+                  "role": "Window"
+                },
+                {
+                  "actions": [],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 240,
+                    "width": 400,
+                    "x": 313,
+                    "y": 284
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "",
+                  "nativeRole": "filler",
+                  "offscreen": false,
+                  "parentRef": "a31ef966-8f8e4ab1-9500c7a3-2",
+                  "processId": 623,
+                  "ref": "a31ef966-8f8e4ab1-9500c7a3-3",
+                  "role": "Pane"
+                },
+                {
+                  "actions": [
+                    "invoke",
+                    "defaultAction"
+                  ],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 34,
+                    "width": 400,
+                    "x": 313,
+                    "y": 284
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "Fixture action",
+                  "nativeRole": "push button",
+                  "offscreen": false,
+                  "parentRef": "a31ef966-8f8e4ab1-9500c7a3-3",
+                  "processId": 623,
+                  "ref": "a31ef966-8f8e4ab1-9500c7a3-4",
+                  "role": "Button"
+                },
+                {
+                  "actions": [
+                    "invoke",
+                    "defaultAction"
+                  ],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 34,
+                    "width": 400,
+                    "x": 313,
+                    "y": 330
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "Fixture text",
+                  "nativeRole": "text",
+                  "offscreen": false,
+                  "parentRef": "a31ef966-8f8e4ab1-9500c7a3-3",
+                  "processId": 623,
+                  "ref": "a31ef966-8f8e4ab1-9500c7a3-5",
+                  "role": "Text"
+                },
+                {
+                  "actions": [],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 80,
+                    "width": 160,
+                    "x": 313,
+                    "y": 376
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "",
+                  "nativeRole": "drawing area",
+                  "offscreen": false,
+                  "parentRef": "a31ef966-8f8e4ab1-9500c7a3-3",
+                  "processId": 623,
+                  "ref": "a31ef966-8f8e4ab1-9500c7a3-6",
+                  "role": "Pane"
+                }
+              ],
+              "snapshotId": "a31ef966-8f8e4ab1-9500c7a3-1",
+              "truncated": false,
+              "windowId": "x11:4194307"
+            }
+          },
+          "roundTripMicros": 6211
+        },
+        {
+          "request": {
+            "op": "findElement",
+            "id": "4",
+            "snapshotId": "a31ef966-8f8e4ab1-9500c7a3-1",
+            "locator": {
+              "name": "Fixture action"
+            }
+          },
+          "response": {
+            "id": "4",
+            "ok": true,
+            "result": {
+              "actions": [
+                "invoke",
+                "defaultAction"
+              ],
+              "automationId": "",
+              "backend": "ATSPI",
+              "bounds": {
+                "height": 34,
+                "width": 400,
+                "x": 313,
+                "y": 284
+              },
+              "className": "",
+              "enabled": true,
+              "name": "Fixture action",
+              "nativeRole": "push button",
+              "offscreen": false,
+              "parentRef": "a31ef966-8f8e4ab1-9500c7a3-3",
+              "processId": 623,
+              "ref": "a31ef966-8f8e4ab1-9500c7a3-4",
+              "role": "Button"
+            }
+          },
+          "roundTripMicros": 3059
+        },
+        {
+          "request": {
+            "op": "defaultAction",
+            "id": "5",
+            "ref": "a31ef966-8f8e4ab1-9500c7a3-4"
+          },
+          "response": {
+            "error": {
+              "code": "PERMISSION_DENIED",
+              "message": "The process and action must both be allowed."
+            },
+            "id": "5",
+            "ok": false
+          },
+          "roundTripMicros": 3472
+        },
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "available": false,
+              "backend": "ATSPI",
+              "operations": [],
+              "physicalInput": false,
+              "platform": "linux",
+              "reason": "Local X11, XRes 1.2 and an AT-SPI session bus are required.",
+              "screenCapture": {
+                "allowedScopes": [],
+                "available": false,
+                "backend": "x11",
+                "chunkBytes": 46080,
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ],
+                "maxBytes": 67108864,
+                "maxPixels": 16777216,
+                "retentionMs": 60000
+              },
+              "screenshot": false,
+              "sessionType": "x11",
+              "windowDiscoveryAvailable": false
+            }
+          },
+          "roundTripMicros": 7520
+        },
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "available": false,
+              "backend": "ATSPI",
+              "operations": [],
+              "physicalInput": false,
+              "platform": "linux",
+              "reason": "Local X11, XRes 1.2 and an AT-SPI session bus are required.",
+              "screenCapture": {
+                "allowedScopes": [],
+                "available": false,
+                "backend": "x11",
+                "chunkBytes": 46080,
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ],
+                "maxBytes": 67108864,
+                "maxPixels": 16777216,
+                "retentionMs": 60000
+              },
+              "screenshot": false,
+              "sessionType": "x11",
+              "windowDiscoveryAvailable": false
+            }
+          },
+          "roundTripMicros": 7501
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "2",
+            "scope": "desktop"
+          },
+          "response": {
+            "error": {
+              "code": "CAPTURE_UNAVAILABLE",
+              "message": "Screen capture or the requested format is unavailable."
+            },
+            "id": "2",
+            "ok": false
+          },
+          "roundTripMicros": 3079
+        },
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "available": false,
+              "backend": "ATSPI",
+              "operations": [],
+              "physicalInput": false,
+              "platform": "linux",
+              "reason": "Local X11, XRes 1.2 and an AT-SPI session bus are required.",
+              "screenCapture": {
+                "allowedScopes": [],
+                "available": false,
+                "backend": "x11",
+                "chunkBytes": 46080,
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ],
+                "maxBytes": 67108864,
+                "maxPixels": 16777216,
+                "retentionMs": 60000
+              },
+              "screenshot": false,
+              "sessionType": "x11",
+              "windowDiscoveryAvailable": false
+            }
+          },
+          "roundTripMicros": 9738
+        },
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "available": false,
+              "backend": "ATSPI",
+              "operations": [],
+              "physicalInput": false,
+              "platform": "linux",
+              "reason": "Local X11, XRes 1.2 and an AT-SPI session bus are required.",
+              "screenCapture": {
+                "allowedScopes": [],
+                "available": true,
+                "backend": "x11",
+                "chunkBytes": 46080,
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ],
+                "maxBytes": 67108864,
+                "maxPixels": 16777216,
+                "retentionMs": 60000
+              },
+              "screenshot": false,
+              "sessionType": "x11",
+              "windowDiscoveryAvailable": true
+            }
+          },
+          "roundTripMicros": 8279
+        },
+        {
+          "request": {
+            "op": "getCapabilities",
+            "id": "1"
+          },
+          "response": {
+            "id": "1",
+            "ok": true,
+            "result": {
+              "available": true,
+              "backend": "ATSPI",
+              "input": {
+                "allowedActions": [
+                  "keyboard",
+                  "pointer"
+                ],
+                "available": true,
+                "buttonsSwapped": false,
+                "dpiAwareness": "physical",
+                "inputDesktop": true,
+                "integrity": "sameUser",
+                "monitors": 1,
+                "textMethods": [
+                  "unicode",
+                  "virtualKey"
+                ],
+                "virtualScreen": {
+                  "height": 768,
+                  "width": 1024,
+                  "x": 0,
+                  "y": 0
+                }
+              },
+              "operations": [
+                "getCapabilities",
+                "listWindows",
+                "snapshot",
+                "findElement",
+                "getElementInfo",
+                "invoke",
+                "pointerMove",
+                "pointerClick",
+                "pointerDrag",
+                "pointerScroll",
+                "clickElement",
+                "keyPress",
+                "keyDown",
+                "keyUp",
+                "typeText",
+                "defaultAction"
+              ],
+              "physicalInput": true,
+              "platform": "linux",
+              "screenCapture": {
+                "allowedScopes": [
+                  "desktop",
+                  "monitor",
+                  "region",
+                  "window"
+                ],
+                "available": true,
+                "backend": "x11",
+                "chunkBytes": 46080,
+                "formats": [
+                  "png",
+                  "jpeg",
+                  "bgrx"
+                ],
+                "maxBytes": 67108864,
+                "maxPixels": 16777216,
+                "retentionMs": 60000
+              },
+              "screenshot": true,
+              "sessionType": "x11",
+              "windowDiscoveryAvailable": true
+            }
+          },
+          "roundTripMicros": 28141
+        },
+        {
+          "request": {
+            "op": "listWindows",
+            "id": "2"
+          },
+          "response": {
+            "id": "2",
+            "ok": true,
+            "result": [
+              {
+                "name": "Desktop X11 fixture",
+                "processId": 623,
+                "windowId": "x11:4194307"
+              }
+            ]
+          },
+          "roundTripMicros": 8592
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "3",
+            "scope": "window",
+            "windowId": "x11:4194307",
+            "processId": 607
+          },
+          "response": {
+            "error": {
+              "code": "PERMISSION_DENIED",
+              "message": "The X11 window process is not authorized."
+            },
+            "id": "3",
+            "ok": false
+          },
+          "roundTripMicros": 11882
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "4",
+            "scope": "region",
+            "x": -50000,
+            "y": 0,
+            "width": 20,
+            "height": 20
+          },
+          "response": {
+            "error": {
+              "code": "CAPTURE_UNAVAILABLE",
+              "message": "The requested X11 screen surface is unavailable."
+            },
+            "id": "4",
+            "ok": false
+          },
+          "roundTripMicros": 13608
+        },
+        {
+          "request": {
+            "op": "snapshot",
+            "id": "5",
+            "windowId": "x11:4194307"
+          },
+          "response": {
+            "id": "5",
+            "ok": true,
+            "result": {
+              "elements": [
+                {
+                  "actions": [],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 280,
+                    "width": 440,
+                    "x": 293,
+                    "y": 264
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "Desktop X11 fixture",
+                  "nativeRole": "frame",
+                  "offscreen": false,
+                  "parentRef": null,
+                  "processId": 623,
+                  "ref": "fec2a901-a7bcfa4-d45ccea-2",
+                  "role": "Window"
+                },
+                {
+                  "actions": [],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 240,
+                    "width": 400,
+                    "x": 313,
+                    "y": 284
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "",
+                  "nativeRole": "filler",
+                  "offscreen": false,
+                  "parentRef": "fec2a901-a7bcfa4-d45ccea-2",
+                  "processId": 623,
+                  "ref": "fec2a901-a7bcfa4-d45ccea-3",
+                  "role": "Pane"
+                },
+                {
+                  "actions": [
+                    "invoke",
+                    "defaultAction"
+                  ],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 34,
+                    "width": 400,
+                    "x": 313,
+                    "y": 284
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "Fixture action",
+                  "nativeRole": "push button",
+                  "offscreen": false,
+                  "parentRef": "fec2a901-a7bcfa4-d45ccea-3",
+                  "processId": 623,
+                  "ref": "fec2a901-a7bcfa4-d45ccea-4",
+                  "role": "Button"
+                },
+                {
+                  "actions": [
+                    "invoke",
+                    "defaultAction"
+                  ],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 34,
+                    "width": 400,
+                    "x": 313,
+                    "y": 330
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "Fixture text",
+                  "nativeRole": "text",
+                  "offscreen": false,
+                  "parentRef": "fec2a901-a7bcfa4-d45ccea-3",
+                  "processId": 623,
+                  "ref": "fec2a901-a7bcfa4-d45ccea-5",
+                  "role": "Text"
+                },
+                {
+                  "actions": [],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 80,
+                    "width": 160,
+                    "x": 313,
+                    "y": 376
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "",
+                  "nativeRole": "drawing area",
+                  "offscreen": false,
+                  "parentRef": "fec2a901-a7bcfa4-d45ccea-3",
+                  "processId": 623,
+                  "ref": "fec2a901-a7bcfa4-d45ccea-6",
+                  "role": "Pane"
+                }
+              ],
+              "snapshotId": "fec2a901-a7bcfa4-d45ccea-1",
+              "truncated": false,
+              "windowId": "x11:4194307"
+            }
+          },
+          "roundTripMicros": 9904
+        },
+        {
+          "request": {
+            "op": "findElement",
+            "id": "6",
+            "snapshotId": "fec2a901-a7bcfa4-d45ccea-1",
+            "locator": {
+              "name": "Fixture action"
+            }
+          },
+          "response": {
+            "id": "6",
+            "ok": true,
+            "result": {
+              "actions": [
+                "invoke",
+                "defaultAction"
+              ],
+              "automationId": "",
+              "backend": "ATSPI",
+              "bounds": {
+                "height": 34,
+                "width": 400,
+                "x": 313,
+                "y": 284
+              },
+              "className": "",
+              "enabled": true,
+              "name": "Fixture action",
+              "nativeRole": "push button",
+              "offscreen": false,
+              "parentRef": "fec2a901-a7bcfa4-d45ccea-3",
+              "processId": 623,
+              "ref": "fec2a901-a7bcfa4-d45ccea-4",
+              "role": "Button"
+            }
+          },
+          "roundTripMicros": 5311
+        },
+        {
+          "request": {
+            "op": "getElementInfo",
+            "id": "7",
+            "ref": "fec2a901-a7bcfa4-d45ccea-4"
+          },
+          "response": {
+            "id": "7",
+            "ok": true,
+            "result": {
+              "actions": [
+                "invoke",
+                "defaultAction"
+              ],
+              "automationId": "",
+              "backend": "ATSPI",
+              "bounds": {
+                "height": 34,
+                "width": 400,
+                "x": 313,
+                "y": 284
+              },
+              "className": "",
+              "enabled": true,
+              "name": "Fixture action",
+              "nativeRole": "push button",
+              "offscreen": false,
+              "parentRef": "fec2a901-a7bcfa4-d45ccea-3",
+              "processId": 623,
+              "ref": "fec2a901-a7bcfa4-d45ccea-4",
+              "role": "Button"
+            }
+          },
+          "roundTripMicros": 4082
+        },
+        {
+          "request": {
+            "op": "defaultAction",
+            "id": "8",
+            "ref": "fec2a901-a7bcfa4-d45ccea-4"
+          },
+          "response": {
+            "id": "8",
+            "ok": true,
+            "result": {
+              "effectVerified": false,
+              "performed": true
+            }
+          },
+          "roundTripMicros": 4725
+        },
+        {
+          "request": {
+            "op": "listCaptureMonitors",
+            "id": "9"
+          },
+          "response": {
+            "id": "9",
+            "ok": true,
+            "result": {
+              "monitors": [
+                {
+                  "height": 768,
+                  "monitorId": "x11:screen-0",
+                  "primary": true,
+                  "width": 1024,
+                  "x": 0,
+                  "y": 0
+                }
+              ],
+              "virtualBounds": {
+                "height": 768,
+                "width": 1024,
+                "x": 0,
+                "y": 0
+              }
+            }
+          },
+          "roundTripMicros": 4550
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "10",
+            "scope": "region",
+            "format": "bgrx",
+            "x": 313,
+            "y": 376,
+            "width": 160,
+            "height": 80
+          },
+          "response": {
+            "id": "10",
+            "ok": true,
+            "result": {
+              "bytes": 51200,
+              "captureId": "1",
+              "captureMicros": 920,
+              "chunkBytes": 46080,
+              "encodeMicros": 0,
+              "format": "bgrx",
+              "height": 80,
+              "stride": 640,
+              "width": 160,
+              "x": 313,
+              "y": 376
+            }
+          },
+          "roundTripMicros": 3922
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "13",
+            "captureId": "1"
+          },
+          "response": {
+            "id": "13",
+            "ok": true,
+            "result": {
+              "captureId": "1",
+              "released": true
+            }
+          },
+          "roundTripMicros": 3276
+        },
+        {
+          "request": {
+            "op": "readCapture",
+            "id": "14",
+            "captureId": "1",
+            "offset": 0
+          },
+          "response": {
+            "error": {
+              "code": "CAPTURE_NOT_FOUND",
+              "message": "Capture is absent or expired."
+            },
+            "id": "14",
+            "ok": false
+          },
+          "roundTripMicros": 3288
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "15",
+            "captureId": "1"
+          },
+          "response": {
+            "error": {
+              "code": "CAPTURE_NOT_FOUND",
+              "message": "Capture is absent or expired."
+            },
+            "id": "15",
+            "ok": false
+          },
+          "roundTripMicros": 4293
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "16",
+            "scope": "desktop",
+            "format": "bgrx"
+          },
+          "response": {
+            "id": "16",
+            "ok": true,
+            "result": {
+              "bytes": 3145728,
+              "captureId": "2",
+              "captureMicros": 9063,
+              "chunkBytes": 46080,
+              "encodeMicros": 0,
+              "format": "bgrx",
+              "height": 768,
+              "stride": 4096,
+              "width": 1024,
+              "x": 0,
+              "y": 0
+            }
+          },
+          "roundTripMicros": 12382
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "86",
+            "captureId": "2"
+          },
+          "response": {
+            "id": "86",
+            "ok": true,
+            "result": {
+              "captureId": "2",
+              "released": true
+            }
+          },
+          "roundTripMicros": 3016
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "87",
+            "scope": "monitor",
+            "monitorId": "x11:screen-0",
+            "format": "png"
+          },
+          "response": {
+            "id": "87",
+            "ok": true,
+            "result": {
+              "bytes": 9616,
+              "captureId": "3",
+              "captureMicros": 8318,
+              "chunkBytes": 46080,
+              "encodeMicros": 27313,
+              "format": "png",
+              "height": 768,
+              "width": 1024,
+              "x": 0,
+              "y": 0
+            }
+          },
+          "roundTripMicros": 38730
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "89",
+            "captureId": "3"
+          },
+          "response": {
+            "id": "89",
+            "ok": true,
+            "result": {
+              "captureId": "3",
+              "released": true
+            }
+          },
+          "roundTripMicros": 3023
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "90",
+            "scope": "window",
+            "format": "jpeg",
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "90",
+            "ok": true,
+            "result": {
+              "bytes": 8865,
+              "captureId": "4",
+              "captureMicros": 3652,
+              "chunkBytes": 46080,
+              "encodeMicros": 393,
+              "format": "jpeg",
+              "height": 280,
+              "width": 440,
+              "x": 293,
+              "y": 264
+            }
+          },
+          "roundTripMicros": 7322
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "92",
+            "captureId": "4"
+          },
+          "response": {
+            "id": "92",
+            "ok": true,
+            "result": {
+              "captureId": "4",
+              "released": true
+            }
+          },
+          "roundTripMicros": 2954
+        },
+        {
+          "request": {
+            "op": "captureScreen",
+            "id": "93",
+            "scope": "window",
+            "format": "bgrx",
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "93",
+            "ok": true,
+            "result": {
+              "bytes": 492800,
+              "captureId": "5",
+              "captureMicros": 3327,
+              "chunkBytes": 46080,
+              "encodeMicros": 0,
+              "format": "bgrx",
+              "height": 280,
+              "stride": 1760,
+              "width": 440,
+              "x": 293,
+              "y": 264
+            }
+          },
+          "roundTripMicros": 6593
+        },
+        {
+          "request": {
+            "op": "pointerClick",
+            "id": "105",
+            "point": {
+              "x": 512,
+              "y": 300,
+              "space": "screen"
+            },
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "105",
+            "ok": true,
+            "result": {
+              "effectVerified": false,
+              "events": 3,
+              "inputObserved": false,
+              "inputSent": true,
+              "performed": true,
+              "point": {
+                "x": 512,
+                "y": 300
+              }
+            }
+          },
+          "roundTripMicros": 4553
+        },
+        {
+          "request": {
+            "op": "clickElement",
+            "id": "106",
+            "ref": "fec2a901-a7bcfa4-d45ccea-4",
+            "quietMs": 0
+          },
+          "response": {
+            "id": "106",
+            "ok": true,
+            "result": {
+              "backend": "ATSPI",
+              "boundsMapping": "physical",
+              "effectVerified": false,
+              "events": 3,
+              "inputObserved": false,
+              "inputSent": true,
+              "performed": true,
+              "point": {
+                "x": 513,
+                "y": 301
+              }
+            }
+          },
+          "roundTripMicros": 6528
+        },
+        {
+          "request": {
+            "op": "releaseCapture",
+            "id": "107",
+            "captureId": "5"
+          },
+          "response": {
+            "id": "107",
+            "ok": true,
+            "result": {
+              "captureId": "5",
+              "released": true
+            }
+          },
+          "roundTripMicros": 3391
+        },
+        {
+          "request": {
+            "op": "pointerClick",
+            "id": "108",
+            "point": {
+              "x": 512,
+              "y": 346,
+              "space": "screen"
+            },
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "108",
+            "ok": true,
+            "result": {
+              "effectVerified": false,
+              "events": 3,
+              "inputObserved": false,
+              "inputSent": true,
+              "performed": true,
+              "point": {
+                "x": 512,
+                "y": 346
+              }
+            }
+          },
+          "roundTripMicros": 10656
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "109",
+            "keys": "End",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "109",
+            "ok": true,
+            "result": {
+              "effectVerified": false,
+              "events": 2,
+              "inputObserved": false,
+              "inputSent": true,
+              "performed": true
+            }
+          },
+          "roundTripMicros": 3659
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "110",
+            "keys": "A",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "110",
+            "ok": true,
+            "result": {
+              "effectVerified": false,
+              "events": 2,
+              "inputObserved": false,
+              "inputSent": true,
+              "performed": true
+            }
+          },
+          "roundTripMicros": 3991
+        },
+        {
+          "request": {
+            "op": "typeText",
+            "id": "111",
+            "text": "X11!",
+            "method": "virtualKey",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "111",
+            "ok": true,
+            "result": {
+              "effectVerified": false,
+              "events": 12,
+              "inputObserved": false,
+              "inputSent": true,
+              "method": "virtualKey",
+              "performed": true
+            }
+          },
+          "roundTripMicros": 4590
+        },
+        {
+          "request": {
+            "op": "typeText",
+            "id": "112",
+            "text": "한글",
+            "method": "virtualKey",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "error": {
+              "code": "PRECONDITION_FAILED",
+              "inputSent": false,
+              "message": "At least one character cannot be typed in the active X11 keyboard map."
+            },
+            "id": "112",
+            "ok": false
+          },
+          "roundTripMicros": 5691
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "113",
+            "keys": "Ctrl+Alt+F1",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "error": {
+              "code": "PRECONDITION_FAILED",
+              "inputSent": false,
+              "message": "The X11 window-manager shortcut is unsupported."
+            },
+            "id": "113",
+            "ok": false
+          },
+          "roundTripMicros": 4784
+        },
+        {
+          "request": {
+            "op": "keyDown",
+            "id": "114",
+            "key": "Alt",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "114",
+            "ok": true,
+            "result": {
+              "effectVerified": false,
+              "events": 1,
+              "inputObserved": false,
+              "inputSent": true,
+              "performed": true
+            }
+          },
+          "roundTripMicros": 4477
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "115",
+            "keys": "F1",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "error": {
+              "code": "PRECONDITION_FAILED",
+              "inputSent": false,
+              "message": "The X11 window-manager shortcut is unsupported.",
+              "released": true
+            },
+            "id": "115",
+            "ok": false
+          },
+          "roundTripMicros": 4706
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "116",
+            "keys": "Ctrl+A",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "116",
+            "ok": true,
+            "result": {
+              "effectVerified": false,
+              "events": 4,
+              "inputObserved": false,
+              "inputSent": true,
+              "performed": true
+            }
+          },
+          "roundTripMicros": 4837
+        },
+        {
+          "request": {
+            "op": "keyPress",
+            "id": "117",
+            "keys": "Backspace",
+            "quietMs": 0,
+            "windowId": "x11:4194307",
+            "processId": 623
+          },
+          "response": {
+            "id": "117",
+            "ok": true,
+            "result": {
+              "effectVerified": false,
+              "events": 2,
+              "inputObserved": false,
+              "inputSent": true,
+              "performed": true
+            }
+          },
+          "roundTripMicros": 5374
+        },
+        {
+          "request": {
+            "op": "snapshot",
+            "id": "118",
+            "windowId": "x11:4194307",
+            "scopeRef": "fec2a901-a7bcfa4-d45ccea-4"
+          },
+          "response": {
+            "id": "118",
+            "ok": true,
+            "result": {
+              "elements": [
+                {
+                  "actions": [
+                    "invoke",
+                    "defaultAction"
+                  ],
+                  "automationId": "",
+                  "backend": "ATSPI",
+                  "bounds": {
+                    "height": 34,
+                    "width": 400,
+                    "x": 313,
+                    "y": 284
+                  },
+                  "className": "",
+                  "enabled": true,
+                  "name": "Fixture action",
+                  "nativeRole": "push button",
+                  "offscreen": false,
+                  "parentRef": null,
+                  "processId": 623,
+                  "ref": "fec2a901-a7bcfa4-d45ccea-8",
+                  "role": "Button"
+                }
+              ],
+              "snapshotId": "fec2a901-a7bcfa4-d45ccea-7",
+              "truncated": false,
+              "windowId": "x11:4194307"
+            }
+          },
+          "roundTripMicros": 7180
+        },
+        {
+          "request": {
+            "op": "getElementInfo",
+            "id": "119",
+            "ref": "fec2a901-a7bcfa4-d45ccea-8"
+          },
+          "response": {
+            "id": "119",
+            "ok": true,
+            "result": {
+              "actions": [
+                "invoke",
+                "defaultAction"
+              ],
+              "automationId": "",
+              "backend": "ATSPI",
+              "bounds": {
+                "height": 34,
+                "width": 400,
+                "x": 313,
+                "y": 284
+              },
+              "className": "",
+              "enabled": true,
+              "name": "Fixture action",
+              "nativeRole": "push button",
+              "offscreen": false,
+              "parentRef": null,
+              "processId": 623,
+              "ref": "fec2a901-a7bcfa4-d45ccea-8",
+              "role": "Button"
+            }
+          },
+          "roundTripMicros": 5662
+        }
+      ],
+      "images": [
+        {
+          "scope": "desktop",
+          "image": {
+            "bytes": 3145728,
+            "captureId": "2",
+            "captureMicros": 9063,
+            "chunkBytes": 46080,
+            "encodeMicros": 0,
+            "format": "bgrx",
+            "height": 768,
+            "stride": 4096,
+            "width": 1024,
+            "x": 0,
+            "y": 0
+          },
+          "chunks": 69,
+          "transferMicros": 272454,
+          "sha256": "4348fa8f744047395b0d390dcaf4215987bd7cb5d887d1eb85adfe68b9cede83"
+        },
+        {
+          "scope": "monitor",
+          "image": {
+            "bytes": 9616,
+            "captureId": "3",
+            "captureMicros": 8318,
+            "chunkBytes": 46080,
+            "encodeMicros": 27313,
+            "format": "png",
+            "height": 768,
+            "width": 1024,
+            "x": 0,
+            "y": 0
+          },
+          "chunks": 1,
+          "transferMicros": 2543,
+          "sha256": "66b30a0bd92a26a9e004244ab91cc11f5b9984bf5be38956347a64368c220bb1"
+        },
+        {
+          "scope": "window",
+          "image": {
+            "bytes": 8865,
+            "captureId": "4",
+            "captureMicros": 3652,
+            "chunkBytes": 46080,
+            "encodeMicros": 393,
+            "format": "jpeg",
+            "height": 280,
+            "width": 440,
+            "x": 293,
+            "y": 264
+          },
+          "chunks": 1,
+          "transferMicros": 3088,
+          "sha256": "4d5dfea653fa5e26e204681637add93d947d33894052253a2a653f2e73aaf0de"
+        },
+        {
+          "scope": "window",
+          "image": {
+            "bytes": 492800,
+            "captureId": "5",
+            "captureMicros": 3327,
+            "chunkBytes": 46080,
+            "encodeMicros": 0,
+            "format": "bgrx",
+            "height": 280,
+            "stride": 1760,
+            "width": 440,
+            "x": 293,
+            "y": 264
+          },
+          "chunks": 11,
+          "transferMicros": 39784,
+          "sha256": "3ac395820b685acb35bf0270bdd0c0f04e6bc6f644ac04a32a78b4a615936136"
+        }
+      ],
+      "solidBlack": {
+        "image": {
+          "bytes": 51200,
+          "captureId": "1",
+          "captureMicros": 920,
+          "chunkBytes": 46080,
+          "encodeMicros": 0,
+          "format": "bgrx",
+          "height": 80,
+          "stride": 640,
+          "width": 160,
+          "x": 313,
+          "y": 376
+        },
+        "chunks": 2,
+        "transferMicros": 7080,
+        "sha256": "16fa66a7dc98d93f2a4c5d20baf5177f59c4c37fc62face65690c11c15fe6ff9"
+      },
+      "pointerEvidence": {
+        "screenPoint": {
+          "x": 512,
+          "y": 300
+        },
+        "firstClick": {
+          "x": 512,
+          "y": 300
+        },
+        "elementClick": {
+          "x": 513,
+          "y": 301
+        }
+      },
+      "fixture": {
+        "baseline": {
+          "pid": 623,
+          "windowId": "x11:4194307",
+          "wmReady": true,
+          "clicks": 3,
+          "textBytes": [],
+          "pointer": {
+            "x": 512,
+            "y": 346
+          },
+          "button": {
+            "x": 313,
+            "y": 284,
+            "width": 400,
+            "height": 34
+          },
+          "entry": {
+            "x": 313,
+            "y": 330,
+            "width": 400,
+            "height": 34
+          },
+          "black": {
+            "x": 313,
+            "y": 376,
+            "width": 160,
+            "height": 80
+          }
+        },
+        "after": {
+          "pid": 623,
+          "windowId": "x11:4194307",
+          "wmReady": true,
+          "clicks": 6,
+          "textBytes": [
+            97,
+            88,
+            49,
+            49,
+            33
+          ],
+          "pointer": {
+            "x": 512,
+            "y": 346
+          },
+          "button": {
+            "x": 313,
+            "y": 284,
+            "width": 400,
+            "height": 34
+          },
+          "entry": {
+            "x": 313,
+            "y": 330,
+            "width": 400,
+            "height": 34
+          },
+          "black": {
+            "x": 313,
+            "y": 376,
+            "width": 160,
+            "height": 80
+          }
+        }
+      },
+      "performance": [
+        {
+          "width": 320,
+          "height": 240,
+          "format": "bgrx",
+          "durationSeconds": 0.3233371869999928,
+          "fps": 24.74197315262775,
+          "cpuOneCorePercent": 12.370986576313877,
+          "before": {
+            "cpuSeconds": 0.12,
+            "rssKiB": 10692,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "after": {
+            "cpuSeconds": 0.16,
+            "rssKiB": 10692,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "samples": [
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1509,
+              "encodeMicros": 0,
+              "metadataMicros": 7403,
+              "transferMicros": 26087,
+              "endToEndMicros": 33514
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1435,
+              "encodeMicros": 0,
+              "metadataMicros": 4439,
+              "transferMicros": 21444,
+              "endToEndMicros": 25909
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1600,
+              "encodeMicros": 0,
+              "metadataMicros": 4552,
+              "transferMicros": 23005,
+              "endToEndMicros": 27586
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1512,
+              "encodeMicros": 0,
+              "metadataMicros": 10448,
+              "transferMicros": 53170,
+              "endToEndMicros": 63644
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1506,
+              "encodeMicros": 0,
+              "metadataMicros": 7488,
+              "transferMicros": 36059,
+              "endToEndMicros": 43573
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1447,
+              "encodeMicros": 0,
+              "metadataMicros": 4430,
+              "transferMicros": 32621,
+              "endToEndMicros": 37073
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1615,
+              "encodeMicros": 0,
+              "metadataMicros": 5625,
+              "transferMicros": 25114,
+              "endToEndMicros": 30761
+            },
+            {
+              "bytes": 307200,
+              "chunks": 7,
+              "captureMicros": 1465,
+              "encodeMicros": 0,
+              "metadataMicros": 4514,
+              "transferMicros": 24521,
+              "endToEndMicros": 29058
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 1506,
+              "p95": 1615,
+              "p99": 1615
+            },
+            "encodeMicros": {
+              "p50": 0,
+              "p95": 0,
+              "p99": 0
+            },
+            "metadataMicros": {
+              "p50": 4552,
+              "p95": 10448,
+              "p99": 10448
+            },
+            "transferMicros": {
+              "p50": 25114,
+              "p95": 53170,
+              "p99": 53170
+            },
+            "endToEndMicros": {
+              "p50": 30761,
+              "p95": 63644,
+              "p99": 63644
+            }
+          }
+        },
+        {
+          "width": 320,
+          "height": 240,
+          "format": "png",
+          "durationSeconds": 0.10452501899999334,
+          "fps": 76.53669979242491,
+          "cpuOneCorePercent": 38.26834989621246,
+          "before": {
+            "cpuSeconds": 0.16,
+            "rssKiB": 10692,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "after": {
+            "cpuSeconds": 0.2,
+            "rssKiB": 10692,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "samples": [
+            {
+              "bytes": 315,
+              "chunks": 1,
+              "captureMicros": 1380,
+              "encodeMicros": 2616,
+              "metadataMicros": 7209,
+              "transferMicros": 2801,
+              "endToEndMicros": 10014
+            },
+            {
+              "bytes": 315,
+              "chunks": 1,
+              "captureMicros": 1445,
+              "encodeMicros": 2658,
+              "metadataMicros": 7310,
+              "transferMicros": 3125,
+              "endToEndMicros": 10438
+            },
+            {
+              "bytes": 315,
+              "chunks": 1,
+              "captureMicros": 1626,
+              "encodeMicros": 2569,
+              "metadataMicros": 7273,
+              "transferMicros": 3077,
+              "endToEndMicros": 10353
+            },
+            {
+              "bytes": 315,
+              "chunks": 1,
+              "captureMicros": 1394,
+              "encodeMicros": 2605,
+              "metadataMicros": 6925,
+              "transferMicros": 2960,
+              "endToEndMicros": 9889
+            },
+            {
+              "bytes": 315,
+              "chunks": 1,
+              "captureMicros": 1493,
+              "encodeMicros": 2749,
+              "metadataMicros": 7514,
+              "transferMicros": 3008,
+              "endToEndMicros": 10526
+            },
+            {
+              "bytes": 315,
+              "chunks": 1,
+              "captureMicros": 1501,
+              "encodeMicros": 2486,
+              "metadataMicros": 7039,
+              "transferMicros": 2700,
+              "endToEndMicros": 9743
+            },
+            {
+              "bytes": 315,
+              "chunks": 1,
+              "captureMicros": 1487,
+              "encodeMicros": 2744,
+              "metadataMicros": 7454,
+              "transferMicros": 3066,
+              "endToEndMicros": 10523
+            },
+            {
+              "bytes": 315,
+              "chunks": 1,
+              "captureMicros": 1452,
+              "encodeMicros": 2619,
+              "metadataMicros": 7247,
+              "transferMicros": 2583,
+              "endToEndMicros": 9833
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 1452,
+              "p95": 1626,
+              "p99": 1626
+            },
+            "encodeMicros": {
+              "p50": 2616,
+              "p95": 2749,
+              "p99": 2749
+            },
+            "metadataMicros": {
+              "p50": 7247,
+              "p95": 7514,
+              "p99": 7514
+            },
+            "transferMicros": {
+              "p50": 2960,
+              "p95": 3125,
+              "p99": 3125
+            },
+            "endToEndMicros": {
+              "p50": 10014,
+              "p95": 10526,
+              "p99": 10526
+            }
+          }
+        },
+        {
+          "width": 320,
+          "height": 240,
+          "format": "jpeg",
+          "durationSeconds": 0.08805433899999571,
+          "fps": 90.8529902200548,
+          "cpuOneCorePercent": 22.713247555013687,
+          "before": {
+            "cpuSeconds": 0.2,
+            "rssKiB": 10692,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "after": {
+            "cpuSeconds": 0.22,
+            "rssKiB": 10692,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "samples": [
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1519,
+              "encodeMicros": 192,
+              "metadataMicros": 5247,
+              "transferMicros": 3042,
+              "endToEndMicros": 8294
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1590,
+              "encodeMicros": 191,
+              "metadataMicros": 5132,
+              "transferMicros": 3014,
+              "endToEndMicros": 8150
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1538,
+              "encodeMicros": 208,
+              "metadataMicros": 4483,
+              "transferMicros": 3003,
+              "endToEndMicros": 7490
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1494,
+              "encodeMicros": 194,
+              "metadataMicros": 5048,
+              "transferMicros": 4847,
+              "endToEndMicros": 9900
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1412,
+              "encodeMicros": 185,
+              "metadataMicros": 4545,
+              "transferMicros": 3079,
+              "endToEndMicros": 7629
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1363,
+              "encodeMicros": 231,
+              "metadataMicros": 4493,
+              "transferMicros": 2600,
+              "endToEndMicros": 7097
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1575,
+              "encodeMicros": 193,
+              "metadataMicros": 4770,
+              "transferMicros": 3049,
+              "endToEndMicros": 7823
+            },
+            {
+              "bytes": 1827,
+              "chunks": 1,
+              "captureMicros": 1443,
+              "encodeMicros": 194,
+              "metadataMicros": 4704,
+              "transferMicros": 3386,
+              "endToEndMicros": 8095
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 1494,
+              "p95": 1590,
+              "p99": 1590
+            },
+            "encodeMicros": {
+              "p50": 193,
+              "p95": 231,
+              "p99": 231
+            },
+            "metadataMicros": {
+              "p50": 4704,
+              "p95": 5247,
+              "p99": 5247
+            },
+            "transferMicros": {
+              "p50": 3042,
+              "p95": 4847,
+              "p99": 4847
+            },
+            "endToEndMicros": {
+              "p50": 7823,
+              "p95": 9900,
+              "p99": 9900
+            }
+          }
+        },
+        {
+          "width": 640,
+          "height": 480,
+          "format": "bgrx",
+          "durationSeconds": 1.3411843220000037,
+          "fps": 5.964877361577135,
+          "cpuOneCorePercent": 10.438535382759987,
+          "before": {
+            "cpuSeconds": 0.24,
+            "rssKiB": 12128,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "after": {
+            "cpuSeconds": 0.38,
+            "rssKiB": 12128,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "samples": [
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 3433,
+              "encodeMicros": 1,
+              "metadataMicros": 10590,
+              "transferMicros": 138266,
+              "endToEndMicros": 148935
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 3287,
+              "encodeMicros": 0,
+              "metadataMicros": 6474,
+              "transferMicros": 223551,
+              "endToEndMicros": 230108
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 3328,
+              "encodeMicros": 0,
+              "metadataMicros": 6545,
+              "transferMicros": 106386,
+              "endToEndMicros": 113013
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 3566,
+              "encodeMicros": 0,
+              "metadataMicros": 6760,
+              "transferMicros": 147045,
+              "endToEndMicros": 153877
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 3395,
+              "encodeMicros": 0,
+              "metadataMicros": 7582,
+              "transferMicros": 125803,
+              "endToEndMicros": 133469
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 3389,
+              "encodeMicros": 1,
+              "metadataMicros": 10066,
+              "transferMicros": 214122,
+              "endToEndMicros": 224264
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 3312,
+              "encodeMicros": 0,
+              "metadataMicros": 7773,
+              "transferMicros": 133571,
+              "endToEndMicros": 141432
+            },
+            {
+              "bytes": 1228800,
+              "chunks": 27,
+              "captureMicros": 3374,
+              "encodeMicros": 0,
+              "metadataMicros": 8678,
+              "transferMicros": 131958,
+              "endToEndMicros": 140739
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 3374,
+              "p95": 3566,
+              "p99": 3566
+            },
+            "encodeMicros": {
+              "p50": 0,
+              "p95": 1,
+              "p99": 1
+            },
+            "metadataMicros": {
+              "p50": 7582,
+              "p95": 10590,
+              "p99": 10590
+            },
+            "transferMicros": {
+              "p50": 133571,
+              "p95": 223551,
+              "p99": 223551
+            },
+            "endToEndMicros": {
+              "p50": 141432,
+              "p95": 230108,
+              "p99": 230108
+            }
+          }
+        },
+        {
+          "width": 640,
+          "height": 480,
+          "format": "png",
+          "durationSeconds": 0.2196525169999859,
+          "fps": 36.42116243084305,
+          "cpuOneCorePercent": 50.07909834240919,
+          "before": {
+            "cpuSeconds": 0.4,
+            "rssKiB": 12128,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "after": {
+            "cpuSeconds": 0.51,
+            "rssKiB": 12128,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "samples": [
+            {
+              "bytes": 6961,
+              "chunks": 1,
+              "captureMicros": 3369,
+              "encodeMicros": 10839,
+              "metadataMicros": 19109,
+              "transferMicros": 5024,
+              "endToEndMicros": 24138
+            },
+            {
+              "bytes": 6961,
+              "chunks": 1,
+              "captureMicros": 3419,
+              "encodeMicros": 10622,
+              "metadataMicros": 19151,
+              "transferMicros": 4215,
+              "endToEndMicros": 23371
+            },
+            {
+              "bytes": 6961,
+              "chunks": 1,
+              "captureMicros": 3222,
+              "encodeMicros": 10946,
+              "metadataMicros": 19119,
+              "transferMicros": 4641,
+              "endToEndMicros": 23764
+            },
+            {
+              "bytes": 6961,
+              "chunks": 1,
+              "captureMicros": 3309,
+              "encodeMicros": 10816,
+              "metadataMicros": 18406,
+              "transferMicros": 4240,
+              "endToEndMicros": 22651
+            },
+            {
+              "bytes": 6961,
+              "chunks": 1,
+              "captureMicros": 3384,
+              "encodeMicros": 10791,
+              "metadataMicros": 17601,
+              "transferMicros": 3146,
+              "endToEndMicros": 20752
+            },
+            {
+              "bytes": 6961,
+              "chunks": 1,
+              "captureMicros": 3707,
+              "encodeMicros": 10571,
+              "metadataMicros": 19319,
+              "transferMicros": 4444,
+              "endToEndMicros": 23767
+            },
+            {
+              "bytes": 6961,
+              "chunks": 1,
+              "captureMicros": 3508,
+              "encodeMicros": 10526,
+              "metadataMicros": 18977,
+              "transferMicros": 4137,
+              "endToEndMicros": 23118
+            },
+            {
+              "bytes": 6976,
+              "chunks": 1,
+              "captureMicros": 3337,
+              "encodeMicros": 10779,
+              "metadataMicros": 18875,
+              "transferMicros": 4643,
+              "endToEndMicros": 23523
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 3369,
+              "p95": 3707,
+              "p99": 3707
+            },
+            "encodeMicros": {
+              "p50": 10779,
+              "p95": 10946,
+              "p99": 10946
+            },
+            "metadataMicros": {
+              "p50": 18977,
+              "p95": 19319,
+              "p99": 19319
+            },
+            "transferMicros": {
+              "p50": 4240,
+              "p95": 5024,
+              "p99": 5024
+            },
+            "endToEndMicros": {
+              "p50": 23371,
+              "p95": 24138,
+              "p99": 24138
+            }
+          }
+        },
+        {
+          "width": 640,
+          "height": 480,
+          "format": "jpeg",
+          "durationSeconds": 0.13858036399994944,
+          "fps": 57.72823630339807,
+          "cpuOneCorePercent": 28.86411815169906,
+          "before": {
+            "cpuSeconds": 0.52,
+            "rssKiB": 12128,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "after": {
+            "cpuSeconds": 0.56,
+            "rssKiB": 12128,
+            "hwmKiB": 14660,
+            "threads": 3,
+            "descriptors": 8
+          },
+          "samples": [
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 3410,
+              "encodeMicros": 760,
+              "metadataMicros": 9210,
+              "transferMicros": 4819,
+              "endToEndMicros": 14033
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 3397,
+              "encodeMicros": 779,
+              "metadataMicros": 8430,
+              "transferMicros": 4478,
+              "endToEndMicros": 12914
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 3323,
+              "encodeMicros": 750,
+              "metadataMicros": 8671,
+              "transferMicros": 4390,
+              "endToEndMicros": 13065
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 3193,
+              "encodeMicros": 763,
+              "metadataMicros": 8796,
+              "transferMicros": 4455,
+              "endToEndMicros": 13255
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 3541,
+              "encodeMicros": 775,
+              "metadataMicros": 8576,
+              "transferMicros": 3960,
+              "endToEndMicros": 12541
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 3301,
+              "encodeMicros": 811,
+              "metadataMicros": 8678,
+              "transferMicros": 4437,
+              "endToEndMicros": 13119
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 3561,
+              "encodeMicros": 823,
+              "metadataMicros": 8718,
+              "transferMicros": 4212,
+              "endToEndMicros": 12935
+            },
+            {
+              "bytes": 14685,
+              "chunks": 1,
+              "captureMicros": 3322,
+              "encodeMicros": 779,
+              "metadataMicros": 8617,
+              "transferMicros": 4375,
+              "endToEndMicros": 12997
+            }
+          ],
+          "quantilesMicros": {
+            "captureMicros": {
+              "p50": 3323,
+              "p95": 3561,
+              "p99": 3561
+            },
+            "encodeMicros": {
+              "p50": 775,
+              "p95": 823,
+              "p99": 823
+            },
+            "metadataMicros": {
+              "p50": 8671,
+              "p95": 9210,
+              "p99": 9210
+            },
+            "transferMicros": {
+              "p50": 4390,
+              "p95": 4819,
+              "p99": 4819
+            },
+            "endToEndMicros": {
+              "p50": 12997,
+              "p95": 14033,
+              "p99": 14033
+            }
+          }
+        }
+      ]
+    }
+  },
+  "parity": {
+    "geometry": {
+      "desktop:bgrx": {
+        "x": 0,
+        "y": 0,
+        "width": 1024,
+        "height": 768
+      },
+      "monitor:png": {
+        "x": 0,
+        "y": 0,
+        "width": 1024,
+        "height": 768
+      },
+      "window:jpeg": {
+        "x": 293,
+        "y": 264,
+        "width": 440,
+        "height": 280
+      },
+      "window:bgrx": {
+        "x": 293,
+        "y": 264,
+        "width": 440,
+        "height": 280
+      }
+    },
+    "pointerEvidence": {
+      "screenPoint": {
+        "x": 512,
+        "y": 300
+      },
+      "firstClick": {
+        "x": 512,
+        "y": 300
+      },
+      "elementClick": {
+        "x": 513,
+        "y": 301
+      }
+    },
+    "blackPixelsSha256": "16fa66a7dc98d93f2a4c5d20baf5177f59c4c37fc62face65690c11c15fe6ff9"
+  }
+}

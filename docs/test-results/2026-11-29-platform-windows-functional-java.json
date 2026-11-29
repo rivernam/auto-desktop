@@ -1,0 +1,652 @@
+{
+  "command": [
+    "java",
+    "-XX:+UseSerialGC",
+    "-Xms16m",
+    "-jar",
+    "target/desktop-agent.jar"
+  ],
+  "smoke": {
+    "denied": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    },
+    "invalidRegion": {
+      "code": "INVALID_REQUEST",
+      "message": "Invalid width."
+    },
+    "invalidTimeout": {
+      "code": "INVALID_REQUEST",
+      "message": "Invalid timeoutMs."
+    },
+    "incompatibleFields": {
+      "code": "INVALID_REQUEST",
+      "message": "Unexpected capture request field."
+    },
+    "missingCapture": {
+      "code": "CAPTURE_NOT_FOUND",
+      "message": "Capture is absent or expired."
+    },
+    "windowDenied": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    },
+    "windowOnly": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    }
+  },
+  "desktop": {
+    "topology": {
+      "virtualBounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      "monitors": [
+        {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "monitorId": "\\\\.\\DISPLAY1",
+          "primary": true
+        }
+      ]
+    },
+    "png": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "captureId": "d4ab7819-27d9-4a14-9f1f-4f4be39d723e",
+      "format": "png",
+      "bytes": 267012,
+      "captureMicros": 44760,
+      "encodeMicros": 100140,
+      "chunkBytes": 46080,
+      "sha256": "17a773294b325ba46e730bc788135bd85859795e381032fdbc3f8b948ba21236"
+    },
+    "jpeg": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "captureId": "96f36b26-c62f-4b7d-88c3-3bd44c00662d",
+      "format": "jpeg",
+      "bytes": 191908,
+      "captureMicros": 41157,
+      "encodeMicros": 51955,
+      "chunkBytes": 46080,
+      "sha256": "317cc95a7132173a8b146f38dec5155bde8805b720e52351d0b8fcac0eaa7878"
+    },
+    "raw": {
+      "x": 0,
+      "y": 0,
+      "width": 400,
+      "height": 300,
+      "captureId": "af8dfb2b-6a2d-4574-90ae-3ef0a3ac7542",
+      "format": "bgrx",
+      "bytes": 480000,
+      "captureMicros": 15917,
+      "encodeMicros": 1,
+      "chunkBytes": 46080,
+      "stride": 1600,
+      "sha256": "f0eed309f83cfb2912169eec24b05e86a60840f765e848015af44ee383fbf40f"
+    },
+    "timeout": {
+      "code": "TIMEOUT",
+      "message": "The capture deadline expired."
+    },
+    "recovered": {
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "captureId": "aaa6751b-9628-4c29-9bef-270317d85f1d",
+      "format": "bgrx",
+      "bytes": 8294400,
+      "captureMicros": 29987,
+      "encodeMicros": 2,
+      "chunkBytes": 46080,
+      "stride": 7680
+    }
+  },
+  "fixtures": {
+    "Win32": {
+      "window": {
+        "x": 215,
+        "y": 208,
+        "width": 702,
+        "height": 542,
+        "captureId": "391f6f50-e285-4b40-be39-f1204a1bf4a8",
+        "format": "bgrx",
+        "bytes": 1521936,
+        "captureMicros": 169862,
+        "encodeMicros": 523,
+        "chunkBytes": 46080,
+        "stride": 2808,
+        "sha256": "bfd6b974f9cb8b0bf6a2e6e67360ad6303d47471fc78d13b71f6b0c47ffdbc1c"
+      },
+      "png": {
+        "x": 215,
+        "y": 208,
+        "width": 702,
+        "height": 542,
+        "captureId": "addd3cec-bbd8-42d0-a18c-215daac31c26",
+        "format": "png",
+        "bytes": 18289,
+        "captureMicros": 22743,
+        "encodeMicros": 33142,
+        "chunkBytes": 46080,
+        "sha256": "6d50e8f1c1646e24cfe5b80f9334f32ca11015f7d7a382cb2b0abebcfc8b726c"
+      },
+      "pixelSamples": [
+        {
+          "x": 355,
+          "y": 316,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 530,
+          "y": 397,
+          "bgr": [
+            240,
+            240,
+            240
+          ]
+        },
+        {
+          "x": 671,
+          "y": 479,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 460,
+          "y": 587,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 741,
+          "y": 641,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        }
+      ],
+      "covered": {
+        "code": "CAPTURE_UNAVAILABLE",
+        "message": "The window is obscured or its visibility could not be verified."
+      },
+      "blackRegion": {
+        "x": 260,
+        "y": 253,
+        "width": 15,
+        "height": 15,
+        "captureId": "fecb092a-8306-4652-b87a-2f9d61a93746",
+        "format": "bgrx",
+        "bytes": 900,
+        "captureMicros": 19361,
+        "encodeMicros": 8,
+        "chunkBytes": 46080,
+        "stride": 60,
+        "sha256": "fa807c957eafe34b850cb453a096df2e5899f0902a837fccd59f9aafa869fb44"
+      },
+      "minimized": {
+        "code": "CAPTURE_UNAVAILABLE",
+        "message": "The window is hidden, minimized, layered or protected."
+      },
+      "moved": {
+        "x": 262,
+        "y": 238,
+        "width": 726,
+        "height": 567,
+        "captureId": "bb1a00c7-f9c9-44e0-bcea-28058133d943",
+        "format": "bgrx",
+        "bytes": 1646568,
+        "captureMicros": 19585,
+        "encodeMicros": 3,
+        "chunkBytes": 46080,
+        "stride": 2904,
+        "sha256": "e40a0be50aeaed46ee5636d25af32dc56fa53803f0a18a995358b841c92468b2"
+      },
+      "movedSamples": [
+        {
+          "x": 407,
+          "y": 351,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 588,
+          "y": 436,
+          "bgr": [
+            212,
+            120,
+            0
+          ]
+        },
+        {
+          "x": 733,
+          "y": 521,
+          "bgr": [
+            240,
+            240,
+            240
+          ]
+        },
+        {
+          "x": 516,
+          "y": 634,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 806,
+          "y": 691,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        }
+      ]
+    },
+    "WinForms": {
+      "window": {
+        "x": 589,
+        "y": 126,
+        "width": 742,
+        "height": 772,
+        "captureId": "f298a33f-3529-4d1e-821b-b59a03d38034",
+        "format": "bgrx",
+        "bytes": 2291296,
+        "captureMicros": 157913,
+        "encodeMicros": 333,
+        "chunkBytes": 46080,
+        "stride": 2968,
+        "sha256": "172dcc6033a6971d7f25da1407bac64b245d6ec31a732d3f79801ff6541f8d91"
+      },
+      "png": {
+        "x": 589,
+        "y": 126,
+        "width": 742,
+        "height": 772,
+        "captureId": "766bb37d-10dc-4078-ba11-9e4ff1d66d2e",
+        "format": "png",
+        "bytes": 17557,
+        "captureMicros": 24397,
+        "encodeMicros": 43965,
+        "chunkBytes": 46080,
+        "sha256": "b483da3030f765c185d59532ed5c95b572782f81b5d53959c07d4aff56419ee0"
+      },
+      "pixelSamples": [
+        {
+          "x": 737,
+          "y": 280,
+          "bgr": [
+            240,
+            240,
+            240
+          ]
+        },
+        {
+          "x": 922,
+          "y": 396,
+          "bgr": [
+            240,
+            240,
+            240
+          ]
+        },
+        {
+          "x": 1071,
+          "y": 512,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 848,
+          "y": 666,
+          "bgr": [
+            240,
+            240,
+            240
+          ]
+        },
+        {
+          "x": 1145,
+          "y": 743,
+          "bgr": [
+            249,
+            238,
+            228
+          ]
+        }
+      ],
+      "clicks": [
+        {
+          "operation": "pointerClick",
+          "result": {
+            "performed": true,
+            "inputSent": true,
+            "inputObserved": true,
+            "effectVerified": false,
+            "events": 3,
+            "point": {
+              "x": 776,
+              "y": 802
+            }
+          },
+          "imageX": 187,
+          "imageY": 676,
+          "fixtureClick": [
+            "left",
+            "single",
+            "0.249",
+            "0.500"
+          ],
+          "bgr": [
+            249,
+            238,
+            228
+          ]
+        },
+        {
+          "operation": "clickElement",
+          "result": {
+            "performed": true,
+            "inputSent": true,
+            "inputObserved": true,
+            "effectVerified": false,
+            "events": 3,
+            "point": {
+              "x": 1143,
+              "y": 802
+            },
+            "backend": "UIA",
+            "boundsMapping": "physical"
+          },
+          "imageX": 554,
+          "imageY": 676,
+          "fixtureClick": [
+            "left",
+            "single",
+            "0.749",
+            "0.500"
+          ],
+          "bgr": [
+            249,
+            238,
+            228
+          ]
+        }
+      ],
+      "keyPress": {
+        "performed": true,
+        "inputSent": true,
+        "inputObserved": true,
+        "effectVerified": false,
+        "events": 4
+      },
+      "keyEvents": [
+        "down ShiftKey",
+        "down A",
+        "up A",
+        "up ShiftKey"
+      ]
+    },
+    "WPF": {
+      "window": {
+        "x": 567,
+        "y": 174,
+        "width": 786,
+        "height": 678,
+        "captureId": "d6668700-3001-4468-9aaa-db3db673611e",
+        "format": "bgrx",
+        "bytes": 2131632,
+        "captureMicros": 181361,
+        "encodeMicros": 420,
+        "chunkBytes": 46080,
+        "stride": 3144,
+        "sha256": "7f48a201663f9dc9edbfadba2d95550aa36950c7667e664538a71d41d48c7ff7"
+      },
+      "png": {
+        "x": 567,
+        "y": 174,
+        "width": 786,
+        "height": 678,
+        "captureId": "3704e59c-4bd9-4dbd-b19d-63e1969b4463",
+        "format": "png",
+        "bytes": 36002,
+        "captureMicros": 23157,
+        "encodeMicros": 41991,
+        "chunkBytes": 46080,
+        "sha256": "6625c6298babc49575d34c7b4580c36342c3484857baf467f3a2655f105b7be1"
+      },
+      "pixelSamples": [
+        {
+          "x": 724,
+          "y": 309,
+          "bgr": [
+            234,
+            234,
+            234
+          ]
+        },
+        {
+          "x": 920,
+          "y": 411,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 1077,
+          "y": 513,
+          "bgr": [
+            56,
+            149,
+            218
+          ]
+        },
+        {
+          "x": 842,
+          "y": 648,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 1156,
+          "y": 716,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        }
+      ]
+    },
+    "Swing": {
+      "window": {
+        "x": 33,
+        "y": 26,
+        "width": 577,
+        "height": 556,
+        "captureId": "47550597-792e-4d20-acae-01d569f9fea6",
+        "format": "bgrx",
+        "bytes": 1283248,
+        "captureMicros": 232463,
+        "encodeMicros": 409,
+        "chunkBytes": 46080,
+        "stride": 2308,
+        "sha256": "72ad4e5a424efc0cf5456dd5e589a29a9f091ca4269d42be82add71407f0b824"
+      },
+      "png": {
+        "x": 33,
+        "y": 26,
+        "width": 577,
+        "height": 556,
+        "captureId": "8a071a62-373a-4449-9b3c-ea81169527a0",
+        "format": "png",
+        "bytes": 17690,
+        "captureMicros": 26053,
+        "encodeMicros": 46956,
+        "chunkBytes": 46080,
+        "sha256": "73ac6208898f4936e95669e8b0ce1e0bb74ff6d2bcc866c98fe21c94ec3c6014"
+      },
+      "pixelSamples": [
+        {
+          "x": 148,
+          "y": 137,
+          "bgr": [
+            238,
+            238,
+            238
+          ]
+        },
+        {
+          "x": 292,
+          "y": 220,
+          "bgr": [
+            238,
+            238,
+            238
+          ]
+        },
+        {
+          "x": 408,
+          "y": 304,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 234,
+          "y": 415,
+          "bgr": [
+            238,
+            238,
+            238
+          ]
+        },
+        {
+          "x": 465,
+          "y": 470,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        }
+      ]
+    },
+    "AWT": {
+      "window": {
+        "x": 59,
+        "y": 52,
+        "width": 467,
+        "height": 346,
+        "captureId": "985114b4-a240-4aef-b4c2-5802409c092c",
+        "format": "bgrx",
+        "bytes": 646328,
+        "captureMicros": 182482,
+        "encodeMicros": 331,
+        "chunkBytes": 46080,
+        "stride": 1868,
+        "sha256": "72f320be468f0c294a97851e3f8caa9d390570999e2265ad724afd6f7087b722"
+      },
+      "png": {
+        "x": 59,
+        "y": 52,
+        "width": 467,
+        "height": 346,
+        "captureId": "dbf9e7a8-15bd-49c9-9901-2407a8d72eaf",
+        "format": "png",
+        "bytes": 11101,
+        "captureMicros": 20620,
+        "encodeMicros": 26958,
+        "chunkBytes": 46080,
+        "sha256": "6f5be8e4432ae1081902864784bcc52a7bbd3c2a2eb3875d7f6d76053ce472af"
+      },
+      "pixelSamples": [
+        {
+          "x": 152,
+          "y": 121,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 269,
+          "y": 173,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 362,
+          "y": 225,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 222,
+          "y": 294,
+          "bgr": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "x": 409,
+          "y": 328,
+          "bgr": [
+            240,
+            240,
+            240
+          ]
+        }
+      ]
+    }
+  }
+}

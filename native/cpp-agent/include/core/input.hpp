@@ -45,37 +45,28 @@ struct ScreenPoint {
     bool operator==(const ScreenPoint& other) const { return x == other.x && y == other.y; }
 };
 
-// Windows virtual-key codes. The values are fixed by the platform, so the core needs no Windows header.
-namespace vk {
-inline constexpr std::uint16_t back = 0x08, tab = 0x09, enter = 0x0D, shift = 0x10, control = 0x11, alt = 0x12,
-    escape = 0x1B, space = 0x20, apps = 0x5D;
-}
-
 struct Key {
-    std::uint16_t vk = 0;
-    // Sent with KEYEVENTF_EXTENDEDKEY: navigation keys outside the numeric keypad, Divide and Apps.
-    bool extended = false;
-    bool operator==(const Key& other) const { return vk == other.vk && extended == other.extended; }
+    std::string name;
+    bool operator==(const Key& other) const { return name == other.name; }
 };
-
 // Modifiers in press order, then the key. A lone modifier is the key itself.
 struct Chord {
     std::vector<Key> modifiers;
     Key key;
 };
 
-bool isModifier(std::uint16_t code);
+bool isModifier(std::string_view name);
 // Case-insensitive key name, or nothing for an unknown or refused name (Windows, lock and PrintScreen keys).
 std::optional<Key> parseKeyName(std::string_view name);
 // Throws INVALID_REQUEST for a malformed chord or one the shell would take.
 Chord parseChord(std::string_view text);
 // Alt+Tab, Alt+Esc, Ctrl+Esc and Ctrl+Shift+Esc reach the shell, not the target window.
-bool shellShortcut(const std::set<std::uint16_t>& modifiers, std::uint16_t key);
+bool shellShortcut(const std::set<std::string>& modifiers, std::string_view key);
 
 struct InputCommand {
     InputOp op = InputOp::pointerMove;
-    // Zero when the ID is numeric but cannot name a window. The driver answers WINDOW_NOT_FOUND.
-    std::uint32_t window = 0;
+    // The adapter interprets this token from listWindows.
+    std::string window;
     int processId = 0;
     InputPoint point, from, to;
     Button button = Button::left;
@@ -102,8 +93,6 @@ struct InputCommand {
 
 // Validates the request fields of one input operation. Throws INVALID_REQUEST.
 InputCommand parseInputCommand(const Json& request, InputOp op);
-// The window ID as listWindows writes it, or zero when no window can have it. Throws INVALID_REQUEST.
-std::uint32_t parseWindowId(const std::string& text);
 // UTF-8 to the units typeText sends. Throws INVALID_REQUEST for control characters.
 std::u16string typedText(std::string_view utf8);
 
@@ -162,19 +151,24 @@ class InputDriver {
 public:
     virtual ~InputDriver() = default;
     virtual InputStatus status() = 0;
-    // Live GetWindowRect of a window owned by pid. Throws WINDOW_NOT_FOUND.
-    virtual Bounds windowRect(std::uint32_t window, int pid) = 0;
+    virtual void validateWindowId(const std::string&) {}
+    // Live physical rectangle of a window owned by pid. Throws WINDOW_NOT_FOUND.
+    virtual Bounds windowRect(const std::string& window, int pid) = 0;
     // Live client rectangle in screen pixels, when available.
-    virtual std::optional<Bounds> clientRect(std::uint32_t, int) { return std::nullopt; }
+    virtual std::optional<Bounds> clientRect(const std::string&, int) { return std::nullopt; }
     // Keys this session holds through keyDown.
-    virtual std::vector<std::uint16_t> held() = 0;
+    virtual std::vector<Key> held() = 0;
     virtual InputOutcome perform(const InputCommand& command, const InputGate& gate) = 0;
 };
 
 struct InputSupport {
+    using WindowValidator = void (*)(const std::string&);
+
     InputDriver* driver = nullptr;
     // False for the backend rows of a multi-backend session: the input object belongs to the top level.
     bool advertise = true;
+    // Wire validation stays available when policy leaves the device unopened.
+    WindowValidator validateWindow = nullptr;
 };
 
 // Adds physicalInput, the input object and the allowed input operations to a capabilities result.

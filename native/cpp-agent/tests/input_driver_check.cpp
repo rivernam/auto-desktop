@@ -48,7 +48,7 @@ int main() {
         if (!driver->held().empty()) throw std::runtime_error("a new session holds keys");
         for (const std::uint32_t window : {0u, 0xFFFFFFF0u}) {
             try {
-                driver->windowRect(window, 4);
+                driver->windowRect(std::to_string(window), 4);
                 throw std::runtime_error("a missing window has a rectangle");
             } catch (const Error& error) {
                 if (std::string_view(error.code) != "WINDOW_NOT_FOUND" || error.inputSent != false)

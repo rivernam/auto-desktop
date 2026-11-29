@@ -1,0 +1,37 @@
+{
+  "silentX11Handshake": {
+    "error": {
+      "code": "CAPTURE_NOT_FOUND",
+      "message": "Capture is absent or expired."
+    },
+    "id": "read",
+    "ok": false
+  },
+  "screenSaver": {
+    "screenSaverOn": {
+      "error": {
+        "code": "CAPTURE_UNAVAILABLE",
+        "message": "The requested X11 screen surface is unavailable."
+      },
+      "id": "saver",
+      "ok": false
+    },
+    "screenSaverOff": {
+      "id": "saver",
+      "ok": true,
+      "result": {
+        "bytes": 1228800,
+        "captureId": "1",
+        "captureMicros": 4327,
+        "chunkBytes": 46080,
+        "encodeMicros": 1,
+        "format": "bgrx",
+        "height": 480,
+        "stride": 2560,
+        "width": 640,
+        "x": 0,
+        "y": 0
+      }
+    }
+  }
+}

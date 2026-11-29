@@ -18,9 +18,10 @@ const std::string& text(const Json& request, const char* key, std::size_t limit)
 } // namespace
 
 MultiSession::MultiSession(std::vector<Backend> backends, std::string session, AllowedProcess allowedProcess,
-                           std::set<Action> actions, std::chrono::milliseconds budget, InputDriver* input)
+                           std::set<Action> actions, std::chrono::milliseconds budget, InputDriver* input,
+                           InputSupport::WindowValidator validateWindow)
     : session_(std::move(session)), allowedProcess_(std::move(allowedProcess)), actions_(std::move(actions)),
-      budget_(budget), input_(input) {
+      budget_(budget), input_(input), validateWindow_(validateWindow) {
     if (backends.empty()) throw std::invalid_argument("A session needs one or more backends.");
     slots_.reserve(backends.size());
     for (auto& backend : backends) {
@@ -45,7 +46,7 @@ void MultiSession::start(Slot& slot) {
     const auto token = session_ + "." + slot.config.name + "." + std::to_string(++slot.generation);
     slot.prefix = token + "-";
     slot.worker = std::make_unique<SessionWorker>(slot.config.factory, token, allowedProcess_, actions_, budget_,
-                                                  slot.config.name, &history_, InputSupport{input_, false});
+                                                  slot.config.name, &history_, InputSupport{input_, false, validateWindow_});
     if (abandon_) slot.worker->onAbandon(abandon_);
 }
 

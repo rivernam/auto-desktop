@@ -52,7 +52,7 @@ final class InputRequest {
     static final int TEXT_CHUNK = 16;
 
     final Kind kind;
-    final long window;
+    final String window;
     final int processId;
     final int quietMs;
     Point point;
@@ -71,7 +71,7 @@ final class InputRequest {
     int clipboardTimeoutMs;
     String clipboardText;
 
-    private InputRequest(Kind kind, long window, int processId, int quietMs) {
+    private InputRequest(Kind kind, String window, int processId, int quietMs) {
         this.kind = kind;
         this.window = window;
         this.processId = processId;
@@ -94,7 +94,7 @@ final class InputRequest {
     }
 
     /** A click at a resolved screen point, for clickElement. */
-    static InputRequest click(long window, int processId, int x, int y, Button button, int clicks, int quietMs) {
+    static InputRequest click(String window, int processId, int x, int y, Button button, int clicks, int quietMs) {
         InputRequest request = new InputRequest(Kind.CLICK, window, processId, quietMs);
         request.point = new Point(x, y, Space.SCREEN);
         request.button = button;
@@ -168,16 +168,10 @@ final class InputRequest {
         return parsed;
     }
 
-    static long window(ObjectNode request) {
+    static String window(ObjectNode request) {
         String id = text(request, "windowId", 256);
-        if (!id.matches("-?[0-9]{1,20}")) throw invalid("Invalid windowId.");
-        try {
-            long handle = Long.parseLong(id);
-            if (handle == 0) throw invalid("Invalid windowId.");
-            return handle;
-        } catch (NumberFormatException overflow) {
-            throw invalid("Invalid windowId.");
-        }
+        if (id.indexOf(0) >= 0) throw invalid("Invalid windowId.");
+        return id;
     }
 
     static int processId(ObjectNode request) {

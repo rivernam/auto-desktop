@@ -1,0 +1,117 @@
+{
+  "command": [
+    "target/platform-cpp-x86/Release/cpp-agent.exe"
+  ],
+  "smoke": {
+    "denied": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    },
+    "invalidRegion": {
+      "code": "INVALID_REQUEST",
+      "message": "Invalid capture request fields."
+    },
+    "invalidTimeout": {
+      "code": "INVALID_REQUEST",
+      "message": "Invalid capture request fields."
+    },
+    "incompatibleFields": {
+      "code": "INVALID_REQUEST",
+      "message": "Invalid capture request fields."
+    },
+    "missingCapture": {
+      "code": "CAPTURE_NOT_FOUND",
+      "message": "Capture is absent or expired."
+    },
+    "windowDenied": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    },
+    "windowOnly": {
+      "code": "PERMISSION_DENIED",
+      "message": "Capture scope was not enabled."
+    },
+    "invalidWindow": {
+      "code": "INVALID_REQUEST",
+      "inputSent": false,
+      "message": "Invalid windowId."
+    }
+  },
+  "desktop": {
+    "topology": {
+      "monitors": [
+        {
+          "height": 1080,
+          "monitorId": "\\\\.\\DISPLAY1",
+          "primary": true,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "virtualBounds": {
+        "height": 1080,
+        "width": 1920,
+        "x": 0,
+        "y": 0
+      }
+    },
+    "png": {
+      "bytes": 283521,
+      "captureId": "1",
+      "captureMicros": 35415,
+      "chunkBytes": 46080,
+      "encodeMicros": 39076,
+      "format": "png",
+      "height": 1080,
+      "width": 1920,
+      "x": 0,
+      "y": 0,
+      "sha256": "90790aad02a2084f071e5f41be24d66b3d9efda3fed9fcbcb78e758576828043"
+    },
+    "jpeg": {
+      "bytes": 164785,
+      "captureId": "2",
+      "captureMicros": 31588,
+      "chunkBytes": 46080,
+      "encodeMicros": 12937,
+      "format": "jpeg",
+      "height": 1080,
+      "width": 1920,
+      "x": 0,
+      "y": 0,
+      "sha256": "6789c7ab1fb7d1bde3e7279f995a11b703a111c0c52ff772c9d36e78591141ad"
+    },
+    "raw": {
+      "bytes": 480000,
+      "captureId": "3",
+      "captureMicros": 17355,
+      "chunkBytes": 46080,
+      "encodeMicros": 0,
+      "format": "bgrx",
+      "height": 300,
+      "stride": 1600,
+      "width": 400,
+      "x": 0,
+      "y": 0,
+      "sha256": "f0eed309f83cfb2912169eec24b05e86a60840f765e848015af44ee383fbf40f"
+    },
+    "timeout": {
+      "code": "TIMEOUT",
+      "message": "The capture deadline expired."
+    },
+    "recovered": {
+      "bytes": 8294400,
+      "captureId": "4",
+      "captureMicros": 40608,
+      "chunkBytes": 46080,
+      "encodeMicros": 0,
+      "format": "bgrx",
+      "height": 1080,
+      "stride": 7680,
+      "width": 1920,
+      "x": 0,
+      "y": 0
+    }
+  }
+}

@@ -5,6 +5,7 @@
 #include <dwmapi.h>
 #include <wtsapi32.h>
 #include <algorithm>
+#include <charconv>
 #include <cstring>
 #include <optional>
 
@@ -13,6 +14,15 @@ namespace {
 Error unavailableDesktop() { return {"CAPTURE_UNAVAILABLE", "The interactive input desktop is unavailable."}; }
 Error failed() { return {"CAPTURE_FAILED", "A GDI operation failed."}; }
 Error changed() { return {"CAPTURE_CHANGED", "Window or display geometry changed during capture."}; }
+
+std::uint32_t windowNumber(const std::string& id) {
+    std::uint32_t result = 0;
+    const auto end = id.data() + id.size();
+    const auto parsed = std::from_chars(id.data(), end, result);
+    if (result == 0 || id.front() == '0' || parsed.ec != std::errc{} || parsed.ptr != end)
+        throw Error{"INVALID_REQUEST", "Invalid windowId."};
+    return result;
+}
 
 struct Monitor {
     std::wstring id;
@@ -110,7 +120,7 @@ std::optional<ScreenRect> visibleBounds(HWND window) {
 }
 
 ScreenRect windowBounds(const ScreenTarget& target) {
-    const auto window = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(target.window));
+    const auto window = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(windowNumber(target.window)));
     DWORD pid = 0;
     if (!GetWindowThreadProcessId(window, &pid) || pid != static_cast<DWORD>(target.pid) ||
         GetAncestor(window, GA_ROOT) != window)
@@ -249,12 +259,12 @@ ScreenFrame capturePixels(const ScreenTarget& target) {
     auto pixels = grab(area, patches);
     requireDesktop();
     if (entries != monitors(singleMonitor) || (target.pid && !(area == windowBounds(target)))) throw changed();
-    bool nonBlack = false;
-    for (std::size_t i = 0; i < pixels.size(); i += 4) {
-        nonBlack |= (pixels[i] | pixels[i + 1] | pixels[i + 2]) != 0;
-        pixels[i + 3] = 0;
-    }
-    if (!nonBlack) throw Error{"CAPTURE_UNAVAILABLE", "GDI returned an entirely black frame."};
+    for (std::size_t i = 3; i < pixels.size(); i += 4) pixels[i] = 0;
     return {area, std::move(pixels)};
+}
+
+ScreenCaptureDriver makeScreenCaptureDriver() {
+    return {"gdi", true, {"png", "jpeg", "bgrx"}, captureMonitors, capturePixels, encodeScreen,
+            [](const std::string& id) { windowNumber(id); }};
 }
 }

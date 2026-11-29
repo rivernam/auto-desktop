@@ -8,6 +8,7 @@
 #include <array>
 #include <atomic>
 #include <climits>
+#include <cctype>
 #include <future>
 #include <mutex>
 #include <random>
@@ -35,6 +36,49 @@ Error refusal(const char* code, const char* message) {
     Error error(code, message);
     error.inputSent = false;
     return error;
+}
+
+std::uint32_t windowNumber(std::string_view text, bool validate = false) {
+    const bool negative = !text.empty() && text.front() == '-';
+    const auto magnitude = text.substr(negative ? 1 : 0);
+    if (magnitude.empty() || !std::all_of(magnitude.begin(), magnitude.end(),
+                [](char c) { return c >= '0' && c <= '9'; })) {
+        if (validate) throw refusal("INVALID_REQUEST", "Invalid windowId.");
+        return 0;
+    }
+    std::uint64_t value = 0;
+    for (const char digit : magnitude) {
+        value = value * 10 + static_cast<unsigned>(digit - '0');
+        if (value > (negative ? 0x80000000ull : 0xffffffffull)) return 0;
+    }
+    return negative ? static_cast<std::uint32_t>(-static_cast<std::int64_t>(value))
+                    : static_cast<std::uint32_t>(value);
+}
+
+struct WindowsKey { WORD code; bool extended; };
+
+WindowsKey nativeKey(const Key& key) {
+    const auto& name = key.name;
+    if (name.size() == 1) {
+        const auto c = static_cast<unsigned char>(name.front());
+        return {static_cast<WORD>(std::toupper(c)), false};
+    }
+    if (name.size() > 1 && name.front() == 'f')
+        return {static_cast<WORD>(VK_F1 - 1 + std::stoi(name.substr(1))), false};
+    if (name.compare(0, 6, "numpad") == 0)
+        return {static_cast<WORD>(VK_NUMPAD0 + name[6] - '0'), false};
+    constexpr std::pair<std::string_view, WindowsKey> keys[] = {
+        {"enter", {VK_RETURN, false}}, {"tab", {VK_TAB, false}}, {"escape", {VK_ESCAPE, false}},
+        {"space", {VK_SPACE, false}}, {"backspace", {VK_BACK, false}}, {"delete", {VK_DELETE, true}},
+        {"insert", {VK_INSERT, true}}, {"home", {VK_HOME, true}}, {"end", {VK_END, true}},
+        {"pageup", {VK_PRIOR, true}}, {"pagedown", {VK_NEXT, true}}, {"left", {VK_LEFT, true}},
+        {"up", {VK_UP, true}}, {"right", {VK_RIGHT, true}}, {"down", {VK_DOWN, true}},
+        {"apps", {VK_APPS, true}}, {"multiply", {VK_MULTIPLY, false}}, {"add", {VK_ADD, false}},
+        {"subtract", {VK_SUBTRACT, false}}, {"decimal", {VK_DECIMAL, false}}, {"divide", {VK_DIVIDE, true}},
+        {"shift", {VK_SHIFT, false}}, {"ctrl", {VK_CONTROL, false}}, {"alt", {VK_MENU, false}}
+    };
+    for (const auto& entry : keys) if (entry.first == name) return entry.second;
+    throw refusal("INVALID_REQUEST", "Invalid key.");
 }
 
 struct DpiApi {
@@ -369,7 +413,7 @@ public:
     Error fail(Error error);
 
 private:
-    HWND target() const { return reinterpret_cast<HWND>(static_cast<std::uintptr_t>(command_.window)); }
+    HWND target() const { return reinterpret_cast<HWND>(static_cast<std::uintptr_t>(windowNumber(command_.window))); }
     void checkWindow() const;
     void checkReady(bool foreground, bool user) const;
     void checkForeground() const;
@@ -454,20 +498,22 @@ public:
         return status;
     }
 
-    Bounds windowRect(std::uint32_t window, int pid) override {
+    void validateWindowId(const std::string& window) override { validateInputWindowId(window); }
+
+    Bounds windowRect(const std::string& window, int pid) override {
         const ScopedDpi dpi(api_);
-        const auto handle = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(window));
+        const auto handle = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(windowNumber(window)));
         RECT rect{};
-        if (!window || !IsWindow(handle) || processOf(handle) != static_cast<DWORD>(pid) || !GetWindowRect(handle, &rect))
+        if (!handle || !IsWindow(handle) || processOf(handle) != static_cast<DWORD>(pid) || !GetWindowRect(handle, &rect))
             throw refusal("WINDOW_NOT_FOUND", "The window no longer exists or belongs to another process.");
         return {rect.left, rect.top, static_cast<long long>(rect.right) - rect.left,
                 static_cast<long long>(rect.bottom) - rect.top};
     }
 
-    std::optional<Bounds> clientRect(std::uint32_t window, int pid) override {
+    std::optional<Bounds> clientRect(const std::string& window, int pid) override {
         const ScopedDpi dpi(api_);
-        const auto handle = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(window));
-        if (!window || !IsWindow(handle) || processOf(handle) != static_cast<DWORD>(pid))
+        const auto handle = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(windowNumber(window)));
+        if (!handle || !IsWindow(handle) || processOf(handle) != static_cast<DWORD>(pid))
             throw refusal("WINDOW_NOT_FOUND", "The window no longer exists or belongs to another process.");
         RECT rect{};
         if (!GetClientRect(handle, &rect)) return std::nullopt;
@@ -477,11 +523,9 @@ public:
         return Bounds{from.x, from.y, static_cast<long long>(to.x) - from.x, static_cast<long long>(to.y) - from.y};
     }
 
-    std::vector<std::uint16_t> held() override {
+    std::vector<Key> held() override {
         const std::lock_guard<std::mutex> lock(heldMutex_);
-        std::vector<std::uint16_t> codes;
-        for (const auto& key : held_) codes.push_back(key.vk);
-        return codes;
+        return held_;
     }
 
     InputOutcome perform(const InputCommand& command, const InputGate& gate) override {
@@ -529,9 +573,10 @@ private:
     INPUT keyInput(const Key& key, bool up) const {
         INPUT input{};
         input.type = INPUT_KEYBOARD;
-        input.ki.wVk = key.vk;
-        input.ki.wScan = static_cast<WORD>(MapVirtualKeyW(key.vk, MAPVK_VK_TO_VSC));
-        input.ki.dwFlags = (key.extended ? KEYEVENTF_EXTENDEDKEY : 0) | (up ? KEYEVENTF_KEYUP : 0);
+        const auto native = nativeKey(key);
+        input.ki.wVk = native.code;
+        input.ki.wScan = static_cast<WORD>(MapVirtualKeyW(native.code, MAPVK_VK_TO_VSC));
+        input.ki.dwFlags = (native.extended ? KEYEVENTF_EXTENDEDKEY : 0) | (up ? KEYEVENTF_KEYUP : 0);
         input.ki.dwExtraInfo = tag_;
         return input;
     }
@@ -579,7 +624,7 @@ Error Run::fail(Error error) {
 
 void Run::checkWindow() const {
     const HWND window = target();
-    if (!command_.window || !IsWindow(window) || processOf(window) != static_cast<DWORD>(command_.processId))
+    if (!window || !IsWindow(window) || processOf(window) != static_cast<DWORD>(command_.processId))
         throw refusal("WINDOW_NOT_FOUND", "The window no longer exists or belongs to another process.");
 }
 
@@ -653,7 +698,8 @@ void Run::checkUser(bool recovering) const {
     }
     const auto held = driver_.held();
     for (const int code : {VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN}) {
-        if (std::find(held.begin(), held.end(), static_cast<std::uint16_t>(code)) != held.end()) continue;
+        if (std::any_of(held.begin(), held.end(), [code](const Key& key) { return nativeKey(key).code == code; }))
+            continue;
         if (GetAsyncKeyState(code) & 0x8000) throw refusal("USER_INPUT_CONFLICT", "A modifier key is held down.");
     }
     recovering = recovering || driver_.unhealthy_;
@@ -850,7 +896,7 @@ Event Run::key(const Key& key, bool up) const {
     Event event;
     event.input = driver_.keyInput(key, up);
     event.kind = up ? Event::Kind::release : Event::Kind::press;
-    event.id = key.vk;
+    event.id = event.input.ki.wVk;
     return event;
 }
 
@@ -953,11 +999,11 @@ InputOutcome Run::drag() {
 
 InputOutcome Run::keyboard() {
     const auto held = driver_.held();
-    const auto holds = [&](std::uint16_t code) { return std::find(held.begin(), held.end(), code) != held.end(); };
+    const auto holds = [&](const Key& key) { return std::find(held.begin(), held.end(), key) != held.end(); };
     const auto& chord = command_.keys;
-    if (command_.op == InputOp::keyUp && !holds(chord.key.vk))
+    if (command_.op == InputOp::keyUp && !holds(chord.key))
         throw refusal("PRECONDITION_FAILED", "This session does not hold the key.");
-    if (command_.op != InputOp::keyUp && holds(chord.key.vk))
+    if (command_.op != InputOp::keyUp && holds(chord.key))
         throw refusal("PRECONDITION_FAILED", "This session already holds the key.");
     if (command_.op == InputOp::keyDown && held.size() >= heldLimit)
         throw refusal("PRECONDITION_FAILED", "This session already holds the most keys allowed.");
@@ -967,7 +1013,7 @@ InputOutcome Run::keyboard() {
         // A modifier the session already holds stays down. Pressing it again would end the hold.
         std::vector<Key> pressed;
         for (const auto& modifier : chord.modifiers) {
-            if (!holds(modifier.vk)) pressed.push_back(modifier);
+            if (!holds(modifier)) pressed.push_back(modifier);
         }
         for (const auto& modifier : pressed) batch.push_back(key(modifier, false));
         batch.push_back(key(chord.key, false));
@@ -987,7 +1033,7 @@ InputOutcome Run::keyboard() {
             pressed_.clear();
         } else if (command_.op == InputOp::keyUp) {
             keys.erase(std::remove_if(keys.begin(), keys.end(),
-                                      [&](const Key& entry) { return entry.vk == chord.key.vk; }), keys.end());
+                                      [&](const Key& entry) { return entry == chord.key; }), keys.end());
         }
     }
     InputOutcome outcome;
@@ -1031,7 +1077,7 @@ InputOutcome Run::text() {
                 batch.push_back(layoutEvent(key, true));
                 if (key.shift) batch.push_back(layoutEvent(shift, true));
             } else if (unit == u'\r' || unit == u'\t') {
-                const Key named{unit == u'\r' ? vk::enter : vk::tab, false};
+                const Key named{unit == u'\r' ? "enter" : "tab"};
                 batch.push_back(key(named, false));
                 batch.push_back(key(named, true));
             } else {
@@ -1072,7 +1118,7 @@ InputOutcome Run::paste() {
     ClipboardPaste clipboard(static_cast<DWORD>(command_.processId), check, stopAt_);
     try {
         clipboard.stage(command_.text);
-        const Key ctrl{vk::control, false}, v{'V', false};
+        const Key ctrl{"ctrl"}, v{"v"};
         send({key(ctrl, false), key(v, false), key(v, true), key(ctrl, true)}, [&] {
             checkWindow();
             check();
@@ -1131,4 +1177,6 @@ bool captureIntegrityAllowed(int pid) {
 }
 
 std::unique_ptr<InputDriver> makeInputDriver() { return std::make_unique<Driver>(); }
+
+void validateInputWindowId(const std::string& window) { (void)windowNumber(window, true); }
 } // namespace desktop::windows

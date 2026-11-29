@@ -2,6 +2,7 @@ package dev.desktop;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.sun.jna.Platform;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -16,6 +17,7 @@ final class DesktopAdapters {
         if ("jab".equals(backend)) return JnaDesktopAdapter.javaAccessBridge();
         if ("msaa".equals(backend)) return JnaDesktopAdapter.activeAccessibility(trustedMsaa);
         if ("powershell".equals(backend)) return new WindowsAdapter();
+        if ("x11".equals(backend)) return new LinuxDesktopAdapter();
         return select(System.getProperty("os.name", ""), csharpWorker);
     }
 
@@ -42,6 +44,8 @@ final class DesktopAdapters {
     static String label(Path csharpWorker, String backend) {
         if ("jab".equals(backend)) return "JAB";
         if ("msaa".equals(backend)) return "MSAA";
+        if ("x11".equals(backend) || (backend == null && csharpWorker == null && Platform.isLinux()
+                && LinuxX11.configured())) return "ATSPI";
         boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
         return backend != null || csharpWorker != null || windows ? "UIA" : "none";
     }
@@ -49,8 +53,9 @@ final class DesktopAdapters {
     static DesktopAdapter select(String os, Path csharpWorker) {
         if (csharpWorker != null) return WindowsAdapter.forCSharpWorker(csharpWorker);
         if (os.toLowerCase(Locale.ROOT).startsWith("windows")) return new WindowsAdapter();
+        if ("linux".equalsIgnoreCase(os) && Platform.isLinux() && LinuxX11.configured()) return new LinuxDesktopAdapter();
         String reason = os.equalsIgnoreCase("linux")
-                ? "This build does not include a Linux accessibility adapter."
+                ? "A local X11 user session is not configured."
                 : "This build does not include an accessibility adapter for this operating system.";
         return new DesktopAdapter() {
             @Override public JsonNode call(ObjectNode request) {

@@ -13,11 +13,13 @@ interface InputDriver extends AutoCloseable {
     /** The input row of getCapabilities: available, reason, dpiAwareness, integrity and the screen layout. */
     ObjectNode describe();
 
+    default void validateWindowId(String window) {}
+
     /** The window rectangle in physical pixels. Fails with WINDOW_NOT_FOUND unless the process owns the window. */
-    InputGeometry.Rect windowRect(long window, int processId);
+    InputGeometry.Rect windowRect(String window, int processId);
 
     /** The client rectangle in screen pixels, when available. */
-    default InputGeometry.Rect clientRect(long window, int processId) { return null; }
+    default InputGeometry.Rect clientRect(String window, int processId) { return null; }
 
     /**
      * Validates and sends one request within the deadline (System.nanoTime). gate runs right before
@@ -30,9 +32,10 @@ interface InputDriver extends AutoCloseable {
     @Override void close();
 
     static InputDriver open() {
-        if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows"))
-            return new WindowsInputDriver();
-        return unavailable("This build sends physical input on Windows only.");
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        if (os.startsWith("windows")) return new WindowsInputDriver();
+        if (os.equals("linux")) return new LinuxInputDriver();
+        return unavailable("This build has no physical input adapter for this operating system.");
     }
 
     static InputDriver unavailable(String reason) {
@@ -41,7 +44,7 @@ interface InputDriver extends AutoCloseable {
                 return JsonNodeFactory.instance.objectNode().put("available", false).put("reason", reason);
             }
 
-            @Override public InputGeometry.Rect windowRect(long window, int processId) {
+            @Override public InputGeometry.Rect windowRect(String window, int processId) {
                 throw InputException.refused("INPUT_UNAVAILABLE", reason);
             }
 
