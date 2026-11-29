@@ -31,7 +31,8 @@ public final class Cli {
 
     private static Set<String> operations() {
         Set<String> names = new HashSet<>(Set.of("getCapabilities", "listWindows", "snapshot",
-                "findElement", "getElementInfo", "invoke", "setValue", "defaultAction", "select"));
+                "findElement", "getElementInfo", "invoke", "setValue", "defaultAction", "select",
+                "listCaptureMonitors", "captureScreen", "readCapture"));
         names.addAll(InputRequest.OPERATIONS.keySet());
         return Set.copyOf(names);
     }
@@ -63,6 +64,7 @@ public final class Cli {
         Map<Integer, Instant> allowedPids = new HashMap<>();
         Set<Integer> trustedMsaaPids = new HashSet<>();
         Set<String> allowedActions = new HashSet<>();
+        Set<String> capturePermissions = new HashSet<>();
         IntPredicate allowedProcess = pid -> allowedPids.containsKey(pid)
                 && ProcessHandle.of(pid).filter(ProcessHandle::isAlive)
                         .flatMap(handle -> handle.info().startInstant())
@@ -115,6 +117,11 @@ public final class Cli {
                         allowedActions.add(value);
                         break;
                     }
+                    case "--allow-capture": {
+                        if (!Set.of("desktop", "window").contains(value)) throw new IllegalArgumentException();
+                        capturePermissions.add(value);
+                        break;
+                    }
                     default:
                         throw new IllegalArgumentException();
                 }
@@ -133,6 +140,7 @@ public final class Cli {
         } catch (IllegalArgumentException invalid) {
             System.err.println("Usage: java -jar desktop-agent.jar [--allow-pid PID] "
                     + "[--allow-action invoke|setValue|defaultAction|select|pointer|keyboard|activate|clipboard] "
+                    + "[--allow-capture desktop|window] "
                     + "[--backend jna|jab|msaa|multi|powershell OR --csharp-worker ABSOLUTE_EXE_PATH] "
                     + "[--jab-dll ABSOLUTE_DLL_PATH] [--trust-msaa-identity PID]");
             System.err.println("Each allowed PID must identify a running process with a readable start time.");
@@ -143,7 +151,8 @@ public final class Cli {
         boolean physicalInput = InputRequest.ACTIONS.stream().anyMatch(allowedActions::contains);
         try (Agent agent = (selected == null ? Agent.multi(DesktopAdapters.multi(trustedMsaa), allowedProcess, allowedActions)
                 : new Agent(DesktopAdapters.label(worker, backend), selected, allowedProcess, allowedActions))
-                .withInput(physicalInput ? inputDriver.get() : null)) {
+                .withInput(physicalInput ? inputDriver.get() : null)
+                .withScreenCapture(new ScreenCaptureSession(capturePermissions, allowedProcess))) {
             long sequence = 0;
             while (true) {
                 String frame;

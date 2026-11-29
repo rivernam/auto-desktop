@@ -75,6 +75,7 @@ public final class Agent implements AutoCloseable {
     // The physical input actions this session allows. Empty keeps physical input out of the session.
     private final List<String> inputActions = new ArrayList<>();
     private InputDriver input;
+    private ScreenCaptureSession screenCapture;
 
     public Agent(DesktopAdapter adapter, Set<Integer> allowedPids, Set<String> allowedActions) {
         this(adapter, allowedPids, allowedActions, System::nanoTime);
@@ -128,6 +129,11 @@ public final class Agent implements AutoCloseable {
         return this;
     }
 
+    Agent withScreenCapture(ScreenCaptureSession session) {
+        screenCapture = session;
+        return this;
+    }
+
     private InputDriver input() {
         if (input == null) input = InputDriver.unavailable("This session has no physical input device.");
         return input;
@@ -163,6 +169,17 @@ public final class Agent implements AutoCloseable {
             switch (op) {
                 case "getCapabilities":
                     result = withInput(multi ? capabilities() : backends.get(0).adapter.capabilities());
+                    if (screenCapture != null) {
+                        ObjectNode capture = screenCapture.capabilities();
+                        ((ObjectNode) result).put("screenshot", !capture.path("allowedScopes").isEmpty())
+                                .set("screenCapture", capture);
+                    }
+                    break;
+                case "listCaptureMonitors":
+                case "captureScreen":
+                case "readCapture":
+                    if (screenCapture == null) throw new AgentException("UNKNOWN_OPERATION", "Unknown operation.");
+                    result = screenCapture.handle(op, request);
                     break;
                 case "listWindows":
                     result = multi ? windows(response) : backends.get(0).adapter.listWindows();

@@ -22,11 +22,13 @@ target_link_libraries(agent-core PUBLIC Threads::Threads)
 
 if(WIN32)
     set(windows_agent_sources src/main.cpp src/windows/uia_adapter.cpp src/windows/jab_adapter.cpp src/windows/msaa_adapter.cpp
-        src/windows/input_driver.cpp src/windows/clipboard_paste.cpp src/windows/cpp-agent.manifest)
+        src/windows/input_driver.cpp src/windows/clipboard_paste.cpp src/windows/cpp-agent.manifest
+        src/windows/screen_capture.cpp src/windows/screen_capture_session.cpp src/windows/screen_image_encoder.cpp)
     function(add_windows_agent target)
         add_executable(${target} ${windows_agent_sources})
         target_compile_definitions(${target} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
-        target_link_libraries(${target} PRIVATE agent-core ole32 oleaut32 oleacc user32 advapi32 uiautomationcore)
+        target_link_libraries(${target} PRIVATE agent-core ole32 oleaut32 oleacc user32 advapi32 uiautomationcore
+            gdi32 dwmapi wtsapi32 windowscodecs crypt32)
     endfunction()
     add_windows_agent(cpp-agent)
     option(DESKTOP_INPUT_FAULT_TEST "Build a separate C++ executable for input monitor fault injection" OFF)

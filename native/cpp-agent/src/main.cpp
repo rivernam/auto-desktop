@@ -2,6 +2,7 @@
 #include "windows/input_driver.hpp"
 #include "windows/jab_adapter.hpp"
 #include "windows/msaa_adapter.hpp"
+#include "windows/screen_capture.hpp"
 #include "windows/uia_adapter.hpp"
 
 #include <Windows.h>
@@ -24,6 +25,8 @@ struct Policy {
     // UI Automation and Java Access Bridge side by side, each named by the request that uses it.
     bool multi = false;
     bool backendGiven = false;
+    bool captureDesktop = false;
+    bool captureWindow = false;
     std::wstring jabLibrary;
 };
 
@@ -55,6 +58,9 @@ std::optional<Policy> parsePolicy(int argc, char** argv) {
             policy.started[pid] = *started;
         } else if (flag == "--allow-action" && parseActionName(value)) {
             policy.actions.insert(*parseActionName(value));
+        } else if (flag == "--allow-capture" && (value == "desktop" || value == "window")) {
+            if (value == "desktop") policy.captureDesktop = true;
+            else policy.captureWindow = true;
         } else if (flag == "--backend" && !policy.backendGiven
                    && (value == "uia" || value == "jab" || value == "msaa" || value == "multi")) {
             policy.backendGiven = true;
@@ -83,6 +89,7 @@ int main(int argc, char** argv) {
         if (!policy) {
             std::cerr << "Usage: cpp-agent.exe [--allow-pid PID] "
                          "[--allow-action invoke|setValue|defaultAction|select|pointer|keyboard|activate|clipboard] "
+                         "[--allow-capture desktop|window] "
                          "[--backend uia|jab|msaa|multi] [--jab-dll ABSOLUTE_DLL_PATH] [--trust-msaa-identity PID]\n"
                          "Each allowed PID must identify a running process with a readable start time.\n";
             return 2;
@@ -105,6 +112,7 @@ int main(int argc, char** argv) {
                 const auto known = started.find(pid);
                 return known != started.end() && windows::processStart(pid) == known->second;
             };
+            windows::ScreenCaptureSession capture(policy->captureDesktop, policy->captureWindow, allowed);
             const SessionWorker::AdapterFactory msaa = [trusted = std::move(policy->trustedMsaa), allowed] {
                 return windows::makeMsaaAdapter([trusted, allowed](int pid) {
                     return trusted.count(pid) != 0 && allowed(pid);
@@ -138,8 +146,14 @@ int main(int argc, char** argv) {
             while (status == 0 && readFrame(std::cin, frame)) {
                 const auto start = Clock::now();
                 auto request = parseFrame(frame);
-                const auto* op = operation(request);
-                const auto reply = handle(std::move(request));
+                const auto* captureOp = windows::screenOperation(request);
+                const auto* op = captureOp ? captureOp : operation(request);
+                auto reply = captureOp ? capture.handle(request, captureOp) : handle(std::move(request));
+                if (std::string_view(op) == "getCapabilities" && reply.at("ok").get<bool>()) {
+                    auto captureCaps = capture.capabilities();
+                    reply["result"]["screenshot"] = !captureCaps["allowedScopes"].empty();
+                    reply["result"]["screenCapture"] = std::move(captureCaps);
+                }
                 const auto code = reply.at("ok").get<bool>() ? "OK" : reply.at("error").at("code").get<std::string>();
                 std::cerr << "seq=" << ++sequence << " op=" << op << " status=" << code << " elapsedMs="
                           << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count() << '\n';

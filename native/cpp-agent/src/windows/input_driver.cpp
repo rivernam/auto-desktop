@@ -1111,5 +1111,24 @@ InputOutcome Run::activate() {
 }
 } // namespace
 
+int prepareCaptureCoordinates() {
+    static const DpiApi dpi;
+    if (dpi.set && !dpi.set(perMonitorV2Context)) dpi.set(perMonitorContext);
+    const std::string_view current = awareness(dpi);
+    if (current == "unaware") return 0;
+    return current == "system" && dpi.process ? 1 : 2;
+}
+
+bool captureOnInputDesktop() { return onInputDesktop(); }
+
+bool captureIntegrityAllowed(int pid) {
+    const auto own = integrity(GetCurrentProcess());
+    const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, static_cast<DWORD>(pid));
+    if (!process) return false;
+    const auto target = integrity(process);
+    CloseHandle(process);
+    return own && target && *target <= *own;
+}
+
 std::unique_ptr<InputDriver> makeInputDriver() { return std::make_unique<Driver>(); }
 } // namespace desktop::windows

@@ -6,9 +6,10 @@
 
 | op | 요청 필드 | 성공 시 result |
 |---|---|---|
-| getCapabilities | 없음 | `backend`, `available`, `operations`, `physicalInput`, `screenshot`. 사용할 수 없으면 `reason` 포함. JAB 백엔드는 `bridge.javaWindows`(보이는 Java 최상위 창 수)와 `bridge.connectedWindows`(브리지에 연결된 창 수)를 더한다. multi 세션은 `backend="multi"`, `defaultBackend`, 그리고 백엔드마다 같은 형식의 행을 담은 `backends` 배열을 반환한다. 최상위 `available`은 백엔드 하나라도 쓸 수 있으면 true다. |
+| getCapabilities | 없음 | `backend`, `available`, `operations`, `physicalInput`, `screenshot`. 사용할 수 없으면 `reason` 포함. JAB 백엔드는 `bridge.javaWindows`(보이는 Java 최상위 창 수)와 `bridge.connectedWindows`(브리지에 연결된 창 수)를 더한다. multi 세션은 `backend="multi"`, `defaultBackend`, 그리고 백엔드마다 같은 형식의 행을 담은 `backends` 배열을 반환한다. 최상위 `available`은 백엔드 하나라도 쓸 수 있으면 true다. `screenCapture`는 별도의 캡처 권한과 전송 한도를 나타낸다. [화면 캡처](SCREEN-CAPTURE.md) |
 | listWindows | 없음 | 창 배열. 각 행에 불투명 문자열 `windowId`, `processId`, `name`을 제공한다. 현재 Windows 구현은 Control View 직계 자식 중 HWND와 PID가 있는 창을 조회하고 HWND를 10진 문자열로 표현한다. Java/JNA와 C++ UIA는 그 뒤에 소유 창(모달 대화상자, 팝업)을 덧붙이고 해당 행에만 소유자의 `ownerWindowId`를 넣는다. JAB 백엔드는 브리지에 연결된 JVM의 Java 창만 나열하며 `windowId`는 같은 HWND 문자열이다. multi 세션은 `windowId`와 `processId`가 같은 창을 한 행으로 합치고, 그 창을 나열한 백엔드 이름을 행의 `backends` 배열에 넣는다. 응답의 `result` 옆에는 백엔드별 조회 상태 `backends`가 온다. |
 | snapshot | `windowId`, 선택적 `backend`(`UIA`, `JAB`, `MSAA`), `scopeRef`, `maxDepth`(기본 12, 0~32), `maxElements`(기본 500, 1~2000) | `snapshotId`, `windowId`, `elements`, `truncated`. multi 세션은 `backend`도 반환한다. `scopeRef`가 있으면 해당 요소부터 새로 조회하고 그 요소가 깊이 0이다. Java/JNA와 C++의 UIA 및 MSAA에서 지원한다. |
+| listCaptureMonitors, captureScreen, readCapture | [화면 캡처 계약](SCREEN-CAPTURE.md#ndjson-요청) | 물리 모니터 영역, 화면 이미지 메타데이터, 이미지 바이트 청크를 각각 반환한다. Java와 C++에서 시작 권한을 명시해 사용한다. |
 | findElement | `snapshotId`, `locator`, 선택적 `scopeRef` | 일치하는 단일 요소. `name`, `role`, `automationId`, `className` 중 한 개 이상을 대소문자 구분 완전 일치로 AND 검색한다. `scopeRef`가 있으면 해당 요소와 그 하위 요소만 검색한다. |
 | getElementInfo | `ref` | 발급한 백엔드에서 현재 속성과 동작을 다시 읽은 요소 |
 | invoke | `ref` | `{"performed":true,"effectVerified":false}`. UIA InvokePattern 또는 JAB 접근성 액션의 호출 반환. 앱의 반응은 확인하지 않는다. |
@@ -17,7 +18,7 @@
 | select | `ref` | MSAA `accSelect(SELFLAG_TAKESELECTION)` 호출 반환. `{"performed":true,"effectVerified":false}`를 제공한다. |
 | activateWindow, pointerMove, pointerClick, pointerDrag, pointerScroll, clickElement, keyPress, keyDown, keyUp, typeText | [물리 입력](PHYSICAL-INPUT.md#연산) | 시작 옵션 `--allow-action pointer\|keyboard\|activate`로 해당 동작을 허용한 세션에서 쓴다. `{"performed":true,"inputSent":true,"inputObserved":...,"effectVerified":false,"events":N}`. `typeText.method`는 `unicode`(기본), `virtualKey`, `scanCode`, `clipboard`를 지원한다. `clipboard`는 `keyboard`와 별도의 `--allow-action clipboard`가 필요하며 성공 결과에 `clipboardRestored: true`를 포함한다. 결과에 사용한 `method`를 담는다. 접근성 실패와 입력 방식 실패에 대한 자동 Fallback은 없다. [클립보드 입력 계약](PHYSICAL-INPUT.md#클립보드-방식) |
 
-백엔드는 CLI를 시작할 때 정한다. Java Agent는 `--backend jna|jab|msaa|multi|powershell`, C++ Agent는 `--backend uia|jab|msaa|multi`를 받고, 생략하면 기존 기본값이다. `multi`가 아닌 세션의 요청은 모두 그 백엔드 하나로만 처리한다. 백엔드가 실패해도 다른 백엔드로 같은 요청을 보내지 않는다. Swing과 AWT 창은 `--backend jab`이나 `--backend multi`로 연다. [JAB 백엔드의 선택, 요소 모델과 제약](JAVA-ACCESS-BRIDGE.md)
+백엔드는 CLI를 시작할 때 정한다. Java Agent는 `--backend jna|jab|msaa|multi|powershell`, C++ Agent는 `--backend uia|jab|msaa|multi`를 받고, 생략하면 기존 기본값이다. `multi`가 아닌 세션의 접근성 요청은 그 백엔드에서만 처리한다. 백엔드가 실패해도 다른 백엔드로 같은 요청을 보내지 않는다. Swing과 AWT 창은 `--backend jab`이나 `--backend multi`로 연다. [JAB 백엔드의 선택, 요소 모델과 제약](JAVA-ACCESS-BRIDGE.md)
 
 ## 여러 백엔드를 한 세션에서 쓰기
 

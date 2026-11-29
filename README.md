@@ -91,6 +91,10 @@ java -XX:+UseSerialGC -Xms16m -jar target/desktop-agent.jar --backend multi --al
 
 실제 입력 시험은 PC를 쓰지 않을 때 `.\tools\Test-PhysicalInput.ps1 -Interactive`로 실행한다(약 10분). [계약, 검증 순서, 시험 방법과 제약](docs/PHYSICAL-INPUT.md)
 
+## Windows 화면 캡처
+
+Java와 C++ 모두 `--allow-capture desktop`으로 화면 이미지 캡처를 켠다. 가상 화면, 모니터 또는 지정 영역을 PNG, JPEG, 원본 BGRX 픽셀로 읽을 수 있다. 특정 창은 `--allow-capture window` 및 `--allow-pid PID`를 추가로 지정한다. 이미지 요청은 `captureScreen`, 이미지 전송은 `readCapture`를 쓴다. [화면 캡처 API 및 검증](docs/SCREEN-CAPTURE.md)
+
 ## 문서
 
 - [PowerShell·JNA 직접 COM·C# 워커 비교와 권고](docs/WINDOWS-BACKENDS.md)

@@ -247,10 +247,16 @@ final class WindowsInputDriver implements InputDriver {
      */
     private void prepareThread() {
         if (dpiAwareness != null) return;
+        // The export and ToUnicodeEx's no-state-change flag arrived with Windows 10 1607.
+        layoutTypingAvailable = optional("user32", "SetThreadDpiAwarenessContext") != null;
+        dpiAwareness = preparePhysicalCoordinates();
+        ownIntegrity = integrity(Kernel32.INSTANCE.GetCurrentProcess());
+    }
+
+    // Used on dedicated native threads whose lifetime owns the DPI context.
+    static String preparePhysicalCoordinates() {
         String awareness = null;
         Function setContext = optional("user32", "SetThreadDpiAwarenessContext");
-        // The export and ToUnicodeEx's no-state-change flag arrived with Windows 10 1607.
-        layoutTypingAvailable = setContext != null;
         Function getContext = optional("user32", "GetThreadDpiAwarenessContext");
         Function awarenessOf = optional("user32", "GetAwarenessFromDpiAwarenessContext");
         Function equal = optional("user32", "AreDpiAwarenessContextsEqual");
@@ -272,8 +278,7 @@ final class WindowsInputDriver implements InputDriver {
                 awareness = aware != null && aware.invokeInt(new Object[0]) != 0 ? "system" : "unaware";
             }
         }
-        dpiAwareness = awareness;
-        ownIntegrity = integrity(Kernel32.INSTANCE.GetCurrentProcess());
+        return awareness;
     }
 
     private static String name(int awareness) {
@@ -284,7 +289,7 @@ final class WindowsInputDriver implements InputDriver {
         }
     }
 
-    private static Function optional(String library, String name) {
+    static Function optional(String library, String name) {
         try {
             return Function.getFunction(library, name, Function.ALT_CONVENTION);
         } catch (UnsatisfiedLinkError absent) {
@@ -306,7 +311,7 @@ final class WindowsInputDriver implements InputDriver {
         return window == null ? 0 : Pointer.nativeValue(window.getPointer());
     }
 
-    private static int processOf(HWND window) {
+    static int processOf(HWND window) {
         IntByReference pid = new IntByReference();
         if (User32.INSTANCE.GetWindowThreadProcessId(window, pid) == 0) return 0;
         return pid.getValue();
@@ -337,7 +342,7 @@ final class WindowsInputDriver implements InputDriver {
     }
 
     /** False on the lock screen, the secure desktop of UAC, or a disconnected session. */
-    private static boolean inputDesktopMatches() {
+    static boolean inputDesktopMatches() {
         HANDLE input = Natives.INSTANCE.OpenInputDesktop(0, false, DESKTOP_READOBJECTS);
         if (input == null) return false;
         try {
@@ -350,7 +355,7 @@ final class WindowsInputDriver implements InputDriver {
     }
 
     /** The mandatory integrity RID of a process token, or -1 when it cannot be read. */
-    private static int integrity(HANDLE process) {
+    static int integrity(HANDLE process) {
         if (process == null) return -1;
         HANDLEByReference token = new HANDLEByReference();
         if (!Security.INSTANCE.OpenProcessToken(process, TOKEN_QUERY, token)) return -1;
@@ -368,7 +373,7 @@ final class WindowsInputDriver implements InputDriver {
         }
     }
 
-    private static int integrityOf(int processId) {
+    static int integrityOf(int processId) {
         HANDLE process = Kernel32.INSTANCE.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, processId);
         if (process == null) return -1;
         try {
