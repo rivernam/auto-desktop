@@ -30,6 +30,8 @@
 - 서버 구현, 서버 화면, TIB/RV 연동 구현(D).
 - 감독 프로세스와 실행기 구현(B). 작성 도구(C).
 - 시나리오의 분기·반복·변수 계산. v1 시나리오는 위에서 아래로 한 번 실행하는 단계 목록이다.
+- Agent끼리의 직접 통신. 두 PC를 오가는 작업의 순서는 서버가 관리한다.
+- 사람의 확인을 기다리는 실행 상태나 Agent 잠금.
 - 실행별 사람 승인. 승인은 시나리오를 서버에 등록할 때 한 번이다.
 - 설비 PC에서의 로컬 실행. 모든 실행은 서버 지시로만 시작한다.
 - Windows XP용 실행기. XP Agent는 현재 조회 전용이다. 계약은 XP 실행기가 나중에 구현할 수 있도록 HTTP/1.1과 JSON만 쓴다.
@@ -71,6 +73,8 @@
 | 승인 | 시나리오 등록 시 한 번 | 실행별 승인: 현장에 그런 절차가 없고 무인 실행이 안 된다. 대신 설비 동작 단계의 실행 전 조건과 실행 후 확인을 필수로 한다 |
 | 시나리오 배포 | Agent 시작 시 동기화 + 저장 시 배포 + 실행 직전 버전·지문 확인 | 실행 지시에 시나리오 전체 포함: 기존 운영 방식과 다르고 지시가 무겁다. 사전 배포만: 배포를 놓친 설비가 옛 버전을 실행할 수 있다 |
 | Agent 식별 | 공통 등록 키로 자동 등록, 서버가 Agent ID와 토큰 발급, 설비는 서버가 관찰한 IP로 연결 | 컴퓨터 이름: 식별 불가. 설치 시 설비 ID 입력을 기본으로: PC마다 손이 간다(보완 수단으로만 둔다) |
+| 결과 미상 뒤의 처리 | 그 실행만 멈춘다. 대기 실행은 그대로 실행하고 Agent를 잠그지 않는다 | 사람이 확인할 때까지 잠금: 사람이 실행을 계속 지켜볼 수 없어 운영이 안 된다. 대기 실행 취소: 시나리오는 서로 독립이다 |
+| 두 PC를 오가는 작업 | 시나리오를 PC별 구간으로 나누고 서버가 구간을 순서대로 지시 | 두 Agent가 직접 통신하며 한 시나리오를 함께 실행: 안쪽 PC는 서로 통신 경로가 보장되지 않고 상태 관리가 복잡하다 |
 | 실행 계층의 구조 | 감독 프로세스(통신·큐·상태) + 실행 워커(기존 Agent) | Java와 C++에 각각 구현: 같은 규칙을 두 번 설계한다. 감독 프로세스는 Java로 하나만 만든다(자체 TLS라 구형 OS의 암호화 기능에 묶이지 않는다). 상세는 B의 설계에서 정한다 |
 
 ## 5. 용어
@@ -80,9 +84,12 @@
 | Agent | 설비 PC 한 대에 설치된 프로그램 한 벌. 서버가 발급한 Agent ID로 구분한다 |
 | 감독 프로세스 | Agent 가운데 서버와 통신하고 큐와 상태를 기록하는 프로세스 |
 | 실행 워커 | 감독 프로세스가 띄우는 기존 Agent CLI. 설비 화면을 읽고 조작한다 |
-| 설비 | 설비 대장의 한 항목. 설비 ID와 설비 모델을 갖는다 |
-| 시나리오 | 설비 모델 하나를 대상으로 한 단계 목록. `scenarioId`와 `version`으로 구분한다 |
-| 실행(Run) | 시나리오 한 번의 실행. 서버가 발급한 `runId`로 구분한다 |
+| 설비 | 설비 대장의 한 항목. 설비 ID와 설비 모델을 갖는다. 한 설비에 PC가 여러 대일 수 있다 |
+| 설비 PC, PC 역할 | 설비에 속한 PC 한 대. 설비 모델이 정의한 역할 이름(예: `MAIN`, `SUB`)으로 구분한다. Agent는 설비 PC 하나에 연결된다 |
+| 구간(Part) | 시나리오 가운데 한 PC 역할에서 이어서 실행하는 단계 묶음 |
+| 시나리오 | 설비 모델 하나를 대상으로 한 구간 목록. `scenarioId`와 `version`으로 구분한다 |
+| 작업(Job) | 시나리오 한 번의 전체 실행. 서버가 발급한 `jobId`로 구분하고 서버가 구간 순서를 관리한다 |
+| 실행(Run) | 시나리오의 한 구간을 Agent 하나가 한 번 실행하는 것. 서버가 발급한 `runId`로 구분한다. 큐에 들어가는 단위다 |
 | 지시(Instruction) | 서버가 Agent에 내리는 명령 한 건 |
 | 보고(Event) | Agent가 서버에 알리는 사건 한 건 |
 
@@ -99,7 +106,7 @@
 
 ### 6.2 설비 연결 규칙
 
-설비 대장의 각 설비 PC 항목은 `sourceIp`(서버가 관찰할 접속 주소)와 선택적으로 `innerIp`(프록시 뒤 PC의 내부 주소)를 갖는다.
+설비 대장의 설비마다 설비 PC 항목이 하나 이상 있다. 각 항목은 PC 역할, `sourceIp`(서버가 관찰할 접속 주소), 선택적으로 `innerIp`(프록시 뒤 PC의 내부 주소)를 갖는다. 서버–PC1–PC2 구조에서 PC1과 PC2는 같은 설비의 서로 다른 PC 역할이다.
 
 1. 서버는 등록 요청의 접속 주소를 직접 관찰한다. Agent가 보낸 값이 아니다.
 2. `innerIp`가 없는 항목은 `sourceIp`가 관찰한 주소와 같고 Agent가 보고한 IP 목록에 그 주소가 있을 때 일치한다.
@@ -127,7 +134,7 @@
 | `POST /agents/register` | 등록. 인증은 등록 키 |
 | `POST /agents/{agentId}/poll` | 대기 요청. 하트비트, 지시 수신, 지시 수신 확인 |
 | `POST /agents/{agentId}/events` | 보고 전송 |
-| `GET /agents/{agentId}/scenarios` | 이 Agent의 설비 모델에 해당하는 시나리오 목록(ID, 버전, 지문) |
+| `GET /agents/{agentId}/scenarios` | 이 Agent의 설비 모델에 해당하고 이 Agent의 PC 역할을 쓰는 구간이 있는 시나리오 목록(ID, 버전, 지문) |
 | `GET /scenarios/{scenarioId}/versions/{version}` | 시나리오 파일 원문 |
 
 ### 7.1 등록
@@ -154,7 +161,7 @@
 
 | 필드 | 내용 |
 |---|---|
-| `assignment` | `equipmentId`, `equipmentModel`. 설비 미지정이면 null |
+| `assignment` | `equipmentId`, `equipmentModel`, `pcRole`. 설비 미지정이면 null |
 | `instructions` | `instructionCursor`보다 큰 일련번호의 지시 목록. 순서대로 |
 | `serverTime` | 서버 시각(UTC, ISO 8601) |
 
@@ -187,7 +194,7 @@
 
 | `type` | 필드 | 시점 |
 |---|---|---|
-| `runStateChanged` | `runId`, `state`, 선택 `reason`(`code`, `message`, `stepId`) | 실행 상태가 바뀔 때 |
+| `runStateChanged` | `runId`, `jobId`, `state`, 선택 `reason`(`code`, `message`, `stepId`) | 실행 상태가 바뀔 때 |
 | `stepStarted` | `runId`, `stepId`, `index` | 단계 시작 |
 | `stepFinished` | `runId`, `stepId`, `index`, `outcome`(`OK`, `FAILED`, `UNKNOWN`), `elapsedMs`, 선택 `error`(`code`, `message`) | 단계 종료 |
 | `instructionRejected` | `seq`, `code`, `message` | 지시를 수행할 수 없을 때 |
@@ -202,12 +209,14 @@
 
 | `type` | 필드 | 동작 |
 |---|---|---|
-| `runScenario` | `runId`, `scenarioId`, `version`, `sha256`, `params`(이름→문자열) | 큐 끝에 넣는다. 9절의 상태 규칙을 따른다 |
+| `runScenario` | `runId`, `jobId`, `scenarioId`, `version`, `sha256`, `partId`, `params`(이름→문자열) | 시나리오의 `partId` 구간 실행을 큐 끝에 넣는다. 9절의 상태 규칙을 따른다 |
 | `stopRun` | `runId` | 실행 중이면 현재 단계가 끝난 뒤 멈춘다. 대기 중이면 `cancelRun`과 같다. 이미 끝났으면 무시한다 |
 | `cancelRun` | `runId` | 대기 중이면 `CANCELED`로 끝낸다. 실행 중이거나 끝났으면 무시한다 |
 | `syncScenarios` | 없음 | 시나리오 목록을 다시 받아 보관함을 맞춘다 |
 | `restartWorker` | 없음 | 실행 워커를 종료하고 다시 띄운다. 9.3을 따른다 |
 | `updateAgent` | `version`, `url`, `sha256`, `signature` | **형식만 예약.** v1 Agent는 `UNSUPPORTED_INSTRUCTION`으로 거부한다 |
+
+서버는 작업의 첫 구간을 그 PC 역할의 Agent에 지시하고, `SUCCEEDED` 보고를 받은 뒤에 다음 구간을 해당 Agent에 지시한다. 구간이 `SUCCEEDED`가 아닌 상태로 끝나면 다음 구간을 지시하지 않는다. 같은 작업의 모든 구간에는 같은 `jobId`, `version`, `sha256`, `params`를 쓴다. Agent끼리는 통신하지 않으며 Agent는 `jobId`를 보고에 그대로 싣기만 한다.
 
 `stopRun`은 실행 중인 단계를 중간에 끊지 않는다. 현재 단계는 실행 후 확인까지 마치거나 제한 시간에 걸려 끝나고, 다음 단계를 시작하지 않는다.
 
@@ -232,7 +241,7 @@
 | `SUCCEEDED` | 모든 단계가 끝났다 | 예 |
 | `FAILED` | 조작을 보내기 전에 멈췄다. 설비 상태는 이 실행 때문에 바뀌지 않았거나, 앞 단계까지만 반영됐다 | 예 |
 | `STOPPED` | `stopRun`으로 단계 경계에서 멈췄다 | 예 |
-| `UNKNOWN` | 조작을 보냈으나 결과를 확인하지 못했다. 사람의 확인이 필요하다 | 예 |
+| `UNKNOWN` | 조작을 실행 워커에 넘겼으나 결과를 확인하지 못했다. 설비에 반영됐는지 알 수 없다. 다시 보내지 않는다 | 예 |
 | `CANCELED` | 시작 전에 취소됐다 | 예 |
 | `REJECTED` | 큐에 넣지 않았다 | 예 |
 
@@ -244,14 +253,15 @@
 - 큐, 실행 상태, 받은 `runId` 전체는 디스크에 기록한다. Agent는 한 번 받은 `runId`를 재시작 뒤에도 다시 실행하지 않는다.
 - `runScenario`를 받으면 설비 지정 여부와 `BLOCKED` 여부를 보고, 아니면 `QUEUED`로 넣는다. 형식과 값 검사는 실행 차례가 왔을 때 한다.
 - 실행 차례가 오면 보관함에서 `scenarioId`·`version`을 찾아 `sha256`을 대조한다. 없거나 다르면 서버에서 받아 다시 대조한다. 그래도 맞지 않거나 받지 못하면 `FAILED`(`SCENARIO_UNAVAILABLE` 또는 `SCENARIO_HASH_MISMATCH`)다.
-- 이어서 시나리오 형식 검사, 설비 모델 일치, `params` 검사를 한다. 맞지 않으면 `FAILED`(`SCENARIO_INVALID`, `MODEL_MISMATCH`, `PARAMS_INVALID`)다. 한 단계도 실행하지 않는다.
+- 이어서 시나리오 형식 검사, 설비 모델 일치, `partId` 구간의 존재와 그 구간의 PC 역할이 `assignment.pcRole`과 같은지, `params` 검사를 한다. 맞지 않으면 `FAILED`(`SCENARIO_INVALID`, `MODEL_MISMATCH`, `PART_NOT_FOUND`, `PC_ROLE_MISMATCH`, `PARAMS_INVALID`)다. 한 단계도 실행하지 않는다.
 - 위 실행 전 검사에서 탈락한 실행은 `QUEUED`에서 바로 `FAILED`가 된다. 검사를 모두 통과한 뒤에 `RUNNING`이 된다. 허용되는 상태 전이는 9.1의 그림이 전부다.
 - 자동 재시도는 없다. `FAILED`·`UNKNOWN`·`STOPPED` 뒤에 다시 하려면 서버가 새 `runId`로 지시한다.
-- 실행 하나가 종결되면 큐의 다음 실행을 시작한다. 단 `UNKNOWN`으로 끝나면 큐를 멈추고 대기 중인 실행을 모두 `CANCELED`(`PREVIOUS_RUN_UNKNOWN`)로 끝낸다. 설비 상태를 모르는 채로 다음 시나리오를 실행하지 않기 위해서다.
+- 실행 하나가 종결되면 어떤 상태로 끝났든 큐의 다음 실행을 시작한다. 각 실행은 서로 독립이다. `UNKNOWN`으로 끝나도 대기 중인 실행을 취소하지 않고 Agent를 잠그지도 않는다. 사람이 실행을 계속 지켜볼 수 없으므로 사람의 확인을 기다리는 상태를 두지 않는다.
+- 그래서 각 시나리오는 스스로를 보호해야 한다. 시나리오의 첫 구간 맨 앞에 설비가 이 시나리오를 시작해도 되는 상태인지 확인하는 `check` 단계를 두는 것을 작성 규칙으로 권장한다. 작성 도구(C)가 이를 안내하고 등록 승인에서 검토한다. `UNKNOWN` 뒤에 그 설비의 실행을 계속 지시할지는 서버(D)의 정책이다.
 
 ### 9.3 재시작
 
-- 감독 프로세스가 시작할 때 디스크에 `RUNNING`으로 남은 실행이 있으면 `UNKNOWN`(`AGENT_RESTARTED`)으로 끝내고 9.2의 큐 정지 규칙을 적용한다.
+- 감독 프로세스가 시작할 때 디스크에 `RUNNING`으로 남은 실행이 있으면 `UNKNOWN`(`AGENT_RESTARTED`)으로 끝낸다. 대기 중이던 실행은 큐에 남아 차례대로 실행된다.
 - `restartWorker`나 실행 워커의 비정상 종료·무응답으로 워커를 다시 띄울 때, 실행 중이던 실행은 `UNKNOWN`(`WORKER_RESTARTED`)으로 끝낸다.
 - 감독 프로세스는 실행 워커를 강제 종료한 뒤 워커가 누르고 있었을 수 있는 키와 마우스 버튼의 해제를 보낸다.
 
@@ -269,26 +279,39 @@
   "params": {
     "recipe": {"type": "string", "maxLength": 64}
   },
-  "steps": [
-    {"id": "open-list", "do": "click", "method": "invoke",
-     "target": {"process": "EqMain.exe", "window": {"title": "Main"},
-                "element": {"role": "Button", "name": "Recipe"}}},
-    {"id": "list-shown", "do": "waitFor", "timeoutMs": 10000,
-     "condition": {"state": "exists",
-                   "target": {"process": "EqMain.exe", "window": {"title": "Recipe List"}}}},
-    {"id": "pick", "do": "click", "method": "invoke",
-     "target": {"process": "EqMain.exe", "window": {"title": "Recipe List"},
-                "element": {"role": "ListItem", "name": "{{recipe}}"}}},
-    {"id": "load", "do": "click", "method": "pointer", "critical": true,
-     "target": {"process": "EqMain.exe", "window": {"title": "Recipe List"},
-                "element": {"role": "Button", "name": "Load"}},
-     "pre": [{"state": "exists",
-              "target": {"process": "EqMain.exe", "window": {"title": "Main"},
-                         "element": {"automationId": "lblState", "name": "IDLE"}}}],
-     "post": {"timeoutMs": 15000, "conditions": [
-              {"state": "exists",
-               "target": {"process": "EqMain.exe", "window": {"title": "Main"},
-                          "element": {"automationId": "lblRecipe", "name": "{{recipe}}"}}}]}}
+  "parts": [
+    {"id": "select", "pc": "MAIN", "steps": [
+      {"id": "ready", "do": "check",
+       "condition": {"state": "exists",
+                     "target": {"process": "EqMain.exe", "window": {"title": "Main"},
+                                "element": {"automationId": "lblState", "name": "IDLE"}}}},
+      {"id": "open-list", "do": "click", "method": "invoke",
+       "target": {"process": "EqMain.exe", "window": {"title": "Main"},
+                  "element": {"role": "Button", "name": "Recipe"}}},
+      {"id": "list-shown", "do": "waitFor", "timeoutMs": 10000,
+       "condition": {"state": "exists",
+                     "target": {"process": "EqMain.exe", "window": {"title": "Recipe List"}}}},
+      {"id": "pick", "do": "click", "method": "invoke",
+       "target": {"process": "EqMain.exe", "window": {"title": "Recipe List"},
+                  "element": {"role": "ListItem", "name": "{{recipe}}"}}}
+    ]},
+    {"id": "confirm", "pc": "SUB", "steps": [
+      {"id": "confirm-ok", "do": "click", "method": "invoke",
+       "target": {"process": "EqSub.exe", "window": {"title": "Confirm"},
+                  "element": {"role": "Button", "name": "OK"}}}
+    ]},
+    {"id": "load", "pc": "MAIN", "steps": [
+      {"id": "load-click", "do": "click", "method": "pointer", "critical": true,
+       "target": {"process": "EqMain.exe", "window": {"title": "Recipe List"},
+                  "element": {"role": "Button", "name": "Load"}},
+       "pre": [{"state": "exists",
+                "target": {"process": "EqMain.exe", "window": {"title": "Main"},
+                           "element": {"automationId": "lblState", "name": "IDLE"}}}],
+       "post": {"timeoutMs": 15000, "conditions": [
+                {"state": "exists",
+                 "target": {"process": "EqMain.exe", "window": {"title": "Main"},
+                            "element": {"automationId": "lblRecipe", "name": "{{recipe}}"}}}]}}
+    ]}
   ]
 }
 ```
@@ -303,7 +326,7 @@
 | `name` | 표시용. 1~128자 |
 | `equipmentModel` | 대상 설비 모델. Agent의 `assignment.equipmentModel`과 같아야 실행한다 |
 | `params` | 실행 값 선언. 없으면 빈 객체 |
-| `steps` | 1~500개 |
+| `parts` | 구간 1~16개. 적힌 순서대로 실행한다. 구간은 `id`(시나리오 안에서 유일, 단계 `id`와 같은 문자 규칙), `pc`(PC 역할 이름, 영문 대문자·숫자·`_`, 1~32자), `steps`(1개 이상)를 갖는다. PC 한 대만 쓰는 시나리오는 구간이 하나다. 이웃한 구간의 `pc`가 같아도 된다. 시나리오 전체의 단계 수는 500 이하다 |
 
 정의되지 않은 필드가 있으면 거부한다. 파일 크기는 256 KiB 이하다. 지문(`sha256`)은 서버가 내려준 파일 바이트 그대로의 SHA-256(소문자 16진수)이다.
 
@@ -348,7 +371,7 @@
 
 ### 10.6 단계
 
-모든 단계는 `id`(시나리오 안에서 유일, 영문 소문자·숫자·`-`, 1~64자)와 `do`를 갖는다.
+모든 단계는 `id`(시나리오 전체에서 유일, 영문 소문자·숫자·`-`, 1~64자)와 `do`를 갖는다.
 
 | `do` | 필드 | 동작 |
 |---|---|---|
@@ -391,7 +414,7 @@ HTTP 오류: `ENROLLMENT_REJECTED`(403), `TOKEN_REVOKED`(401), `MACHINE_MISMATCH
 
 지시 거부(`instructionRejected`): `UNSUPPORTED_INSTRUCTION`, `NOT_ASSIGNED`, `AGENT_BLOCKED`, `QUEUE_FULL`, `DUPLICATE_RUN`. `AGENT_BLOCKED`는 대기 실행을 취소하는 사유(`runStateChanged.reason.code`)로도 쓴다.
 
-실행 사유(`runStateChanged.reason.code`, `stepFinished.error.code`): `SCENARIO_UNAVAILABLE`, `SCENARIO_HASH_MISMATCH`, `SCENARIO_INVALID`, `MODEL_MISMATCH`, `PARAMS_INVALID`, `PROCESS_NOT_FOUND`, `AMBIGUOUS_PROCESS`, `AMBIGUOUS_WINDOW`, `ELEMENT_NOT_FOUND`, `WAIT_TIMEOUT`, `CHECK_FAILED`, `STEP_PRECONDITION_FALSE`, `POSTCONDITION_UNCONFIRMED`, `AGENT_RESTARTED`, `WORKER_RESTARTED`, `PREVIOUS_RUN_UNKNOWN`, `ASSIGNMENT_CHANGED`, `STOP_REQUESTED`, 그리고 기존 Agent API의 오류 코드(`WINDOW_NOT_FOUND`, `AMBIGUOUS_ELEMENT`, `INCOMPLETE_SNAPSHOT`, `ACTION_OUTCOME_UNKNOWN`, `TARGET_NOT_RESPONDING` 등)를 그대로 전달한다.
+실행 사유(`runStateChanged.reason.code`, `stepFinished.error.code`): `SCENARIO_UNAVAILABLE`, `SCENARIO_HASH_MISMATCH`, `SCENARIO_INVALID`, `MODEL_MISMATCH`, `PARAMS_INVALID`, `PROCESS_NOT_FOUND`, `AMBIGUOUS_PROCESS`, `AMBIGUOUS_WINDOW`, `ELEMENT_NOT_FOUND`, `WAIT_TIMEOUT`, `CHECK_FAILED`, `STEP_PRECONDITION_FALSE`, `POSTCONDITION_UNCONFIRMED`, `AGENT_RESTARTED`, `WORKER_RESTARTED`, `ASSIGNMENT_CHANGED`, `PC_ROLE_MISMATCH`, `PART_NOT_FOUND`, `STOP_REQUESTED`, 그리고 기존 Agent API의 오류 코드(`WINDOW_NOT_FOUND`, `AMBIGUOUS_ELEMENT`, `INCOMPLETE_SNAPSHOT`, `ACTION_OUTCOME_UNKNOWN`, `TARGET_NOT_RESPONDING` 등)를 그대로 전달한다.
 
 `runScenario`가 큐에 들어가지 못한 경우 `REJECTED` 상태의 `runStateChanged`와 `instructionRejected`를 함께 보낸다. `DUPLICATE_RUN`만 예외로 `instructionRejected`만 보낸다(7.3).
 
@@ -402,12 +425,12 @@ HTTP 오류: `ENROLLMENT_REJECTED`(403), `TOKEN_REVOKED`(401), `MACHINE_MISMATCH
 | `docs/SERVER-AGENT-CONTRACT.md` | 계약 문서. 이 설계의 6~11절을 사용자 문서로 정리하고 요청·응답 예시를 싣는다 |
 | `contract/schemas/scenario.schema.json` | 시나리오 형식 |
 | `contract/schemas/register.schema.json`, `poll.schema.json`, `events.schema.json`, `instruction.schema.json`, `scenario-list.schema.json` | 각 요청·응답 형식 |
-| `contract/examples/valid/` | 유효한 예시. 시나리오(실행 값 있음·없음, `critical` 단계 있음), 각 요청과 응답 |
+| `contract/examples/valid/` | 유효한 예시. 시나리오(실행 값 있음·없음, `critical` 단계 있음, 구간 하나·여럿), 각 요청과 응답 |
 | `contract/examples/invalid/` | 형식 정의로 거부돼야 하는 예시. 파일마다 거부 이유를 `contract/examples/invalid/README.md`의 표에 적는다 |
 | `contract/examples/invalid-semantic/` | 형식 정의로는 잡지 못하고 의미 검사로 거부해야 하는 예시(단계 `id` 중복, 선언하지 않은 실행 값 사용 등). B의 검증기가 이 묶음을 시험에 쓴다 |
 | 자동 시험 | 기존 Maven 빌드의 단위 시험. `valid/`는 모두 통과하고 `invalid/`는 모두 거부되는지 확인한다 |
 
-형식 정의에 반드시 들어갈 규칙: 정의되지 않은 필드 거부, `critical: true`이면 `pre`와 `post` 필수, `click`의 `method` 필수, 필드별 길이와 문자 제한, `steps` 개수 제한.
+형식 정의에 반드시 들어갈 규칙: 정의되지 않은 필드 거부, `critical: true`이면 `pre`와 `post` 필수, `click`의 `method` 필수, 필드별 길이와 문자 제한, 구간과 단계의 개수 제한.
 
 `README.md`의 문서 목록과 `docs/ARCHITECTURE.md`의 4단계 행에 계약 문서 링크를 더한다.
 
@@ -430,5 +453,5 @@ A에는 실행 코드가 없다. 지시 전달 1초 미만, 재시작 뒤 중복
 
 - B: 감독 프로세스와 실행 워커의 프로세스 구조, 디스크 기록 형식, 대상 프로세스 PID 허용 방식, 모의 서버, 로그인 시 자동 시작.
 - C: 작성 도구.
-- D: 서버, 설비 대장 입력 화면, TIB/RV 조건, 사용자 권한, 등록 승인 절차.
+- D: 서버, 설비 대장 입력 화면, TIB/RV 조건, 사용자 권한, 등록 승인 절차, 작업의 구간 순서 관리, `UNKNOWN` 뒤의 실행 정책과 알림.
 - 실패 시 화면 캡처 첨부, 실행별 승인 상태, 키 입력 단계, WebSocket 전송.
