@@ -7,9 +7,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.SchemaLocation;
-import com.networknt.schema.SpecVersion;
 import com.networknt.schema.ValidationMessage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -33,9 +30,7 @@ public class ContractExamplesTest {
     static final List<String> TARGETS = List.of("scenario", "instruction", "register.request",
             "register.response", "poll.request", "poll.response", "events.request",
             "events.response", "scenario-list", "error");
-    private static final String ID_PREFIX = "https://auto-desktop.invalid/contract/";
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static JsonSchemaFactory factory;
 
     public static Path contractRoot() {
         return Path.of("contract").toAbsolutePath();
@@ -43,15 +38,7 @@ public class ContractExamplesTest {
 
     public static synchronized JsonSchema schemaFor(String target) {
         if (!TARGETS.contains(target)) throw new IllegalArgumentException("Unknown contract target: " + target);
-        if (factory == null) {
-            String directory = contractRoot().resolve("schemas").toUri().toString();
-            factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012,
-                    builder -> builder.schemaMappers(mappers -> mappers.mapPrefix(ID_PREFIX, directory)));
-        }
-        int dot = target.indexOf('.');
-        String location = dot < 0 ? ID_PREFIX + target + ".schema.json"
-                : ID_PREFIX + target.substring(0, dot) + ".schema.json#/$defs/" + target.substring(dot + 1);
-        return factory.getSchema(SchemaLocation.of(location));
+        return dev.desktop.supervisor.ContractSchemas.schemaFor(target);
     }
 
     @TestFactory

@@ -31,11 +31,19 @@
       <groupId>com.networknt</groupId>
       <artifactId>json-schema-validator</artifactId>
       <version>1.5.9</version>
-      <scope>test</scope>
     </dependency>
   </dependencies>
   <build>
     <finalName>desktop-agent</finalName>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>contract/schemas</directory>
+        <targetPath>contract/schemas</targetPath>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
