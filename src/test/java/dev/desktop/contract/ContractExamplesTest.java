@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /** Validates every file under contract/examples against the schemas in contract/schemas. */
-class ContractExamplesTest {
+public class ContractExamplesTest {
     static final List<String> TARGETS = List.of("scenario", "instruction", "register.request",
             "register.response", "poll.request", "poll.response", "events.request",
             "events.response", "scenario-list", "error");
@@ -37,11 +37,11 @@ class ContractExamplesTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static JsonSchemaFactory factory;
 
-    static Path contractRoot() {
+    public static Path contractRoot() {
         return Path.of("contract").toAbsolutePath();
     }
 
-    static synchronized JsonSchema schemaFor(String target) {
+    public static synchronized JsonSchema schemaFor(String target) {
         if (!TARGETS.contains(target)) throw new IllegalArgumentException("Unknown contract target: " + target);
         if (factory == null) {
             String directory = contractRoot().resolve("schemas").toUri().toString();
