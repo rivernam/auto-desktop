@@ -84,7 +84,8 @@
 - `PollLoop`: 대기 요청을 보내고 받은 지시를 `AgentCore`에 넘긴다.
 - `EventSender`: 확인받지 못한 보고를 순서대로 보낸다. 새 보고가 생기면 깨어난다. 실행 중에는 5초마다 빈 요청이라도 보낸다.
 - `RunLoop`: 큐에서 다음 실행을 꺼내 실행 전 검사를 하고 `StepRunner`를 돌린다.
-- `AgentCore`의 상태는 잠금 하나로 보호한다. 세 스레드는 `AgentCore`의 메서드만 부르고 상태를 직접 건드리지 않는다. 잠금을 쥔 채 네트워크나 워커를 기다리지 않는다.
+- `AgentCore`의 상태는 잠금 하나로 보호한다. 세 스레드는 `AgentCore`의 메서드만 부르고 상태를 직접 건드리지 않는다. 기록 파일 쓰기와 디스크 확정은 이 잠금을 쥔 채 한다. 그래서 두 스레드가 같은 `seq`의 지시를 동시에 넘겨도 하나만 처리된다. 잠금을 쥔 채 네트워크나 워커를 기다리지는 않는다.
+- `RunLoop`가 잠금 밖에서 검사나 실행을 하는 사이에 다른 스레드가 그 실행을 취소할 수 있다. 그래서 상태를 바꾸는 메서드는 "지금 상태가 기대한 상태일 때만 바꾸고, 아니면 바꾸지 않았다고 알려 준다". 예외는 프로그램 오류에만 쓴다.
 
 ## 5. 디스크 기록
 
@@ -98,6 +99,7 @@
 | `journal.ndjson` | 지시 수신, 실행 상태 변화, 보고, 보고 확인, 설비 지정 | 한 줄씩 덧붙이고 줄마다 디스크에 확정 |
 | `scenarios/<scenarioId>/<version>.json` | 서버가 준 바이트 그대로 | 임시 파일에 쓰고 이름 변경 |
 | `lock` | 감독 프로세스 중복 실행 방지용 파일 잠금 | 시작할 때 잠그지 못하면 종료 코드 3으로 끝난다 |
+| `worker.pid` | 지금 띄운 워커의 PID와 시작 시각 | 워커를 띄울 때 쓰고 내릴 때 지운다 |
 | `logs/supervisor-*.log` | 운영 로그. 5 MiB × 5개로 돌려 쓴다 | — |
 
 `identity.json`은 현재 사용자만 읽을 수 있게 권한을 좁힌다(Windows는 ACL, Linux는 0600).
@@ -124,7 +126,9 @@
 | `ack` | 서버가 `ackedEventSeq`까지 확인했다 |
 | `assignment` | 설비 지정이 바뀌었다 |
 | `blocked` | `BLOCKED` 상태가 켜지거나 꺼졌다 |
-| `identityReset` | 토큰이 폐기돼 보고 대기열과 커서를 새 Agent ID 기준으로 비웠다 |
+| `identity` | 이 기록이 어느 `agentId`의 것인지. 등록 직후에 적는다 |
+| `identityReset` | 토큰이 폐기됐다. 커서를 0으로, `eventSeq`를 1로 되돌리고 보고 대기열을 비운다. 받은 `runId`는 유지한다 |
+| `dispatched` | 어떤 실행의 어떤 단계에서 조작을 워커에 넘겼다(9.3) |
 
 - 지시 하나를 처리해 생기는 변화(커서, 실행 상태, 보고)는 한 줄에 함께 적는다. 그래서 "지시는 기록됐는데 보고는 없는" 중간 상태가 디스크에 생기지 않는다.
 - `n`은 1부터 1씩 증가한다. 건너뛴 번호가 있으면 손상으로 본다.
@@ -136,7 +140,11 @@
 1. 처음부터 한 줄씩 읽어 `AgentCore`의 상태를 만든다.
 2. 마지막 줄이 줄바꿈 없이 끝났거나 JSON으로 읽히지 않으면 그 줄만 버리고 파일을 그 앞까지 잘라 낸다. 쓰는 도중 전원이 꺼진 경우다.
 3. 중간 줄이 읽히지 않거나 `n`이 이어지지 않으면 기록이 손상된 것이다. 파일을 고치지 않는다. Agent는 `BLOCKED` 상태로 시작해 실행을 받지 않고(`AGENT_BLOCKED`) 대기 요청만 보낸다. 로그에 `JOURNAL_CORRUPT`를 남긴다. 사람이 상태 디렉터리를 정리해야 풀린다. 어떤 실행을 이미 했는지 모르는 채로 실행하는 것보다 멈추는 편이 안전하기 때문이다.
-4. 읽은 결과에 `RUNNING`인 실행이 있으면 계약대로 `UNKNOWN`(`AGENT_RESTARTED`)으로 끝내는 줄을 덧붙인다.
+4. `identity.json`의 `agentId`와 기록 파일의 `identity`가 다르거나 한쪽만 있으면, 그 신원을 믿지 않는다. `identity.json`을 지우고 `identityReset`을 기록한 뒤 새로 등록한다. 기록 파일만 지워진 채 옛 신원으로 접속하면 서버가 지난 지시를 전부 다시 보내 과거 실행을 되풀이하게 되기 때문이다.
+5. `worker.pid`가 가리키는 프로세스가 아직 살아 있으면(PID와 시작 시각이 모두 같으면) 강제 종료하고 끝나기를 기다린다. 죽은 감독 프로세스가 남긴 워커가 새 실행과 겹쳐 화면을 만지는 일을 막는다.
+6. 읽은 결과에 `RUNNING`인 실행이 있으면 끝내는 줄을 덧붙인다. 멈춘 단계에 `dispatched` 표시가 있으면 `UNKNOWN`(`AGENT_RESTARTED`), 없으면 `FAILED`(`AGENT_RESTARTED`)다(9.3). 표시가 있던 단계가 물리 클릭이면 다음에 띄우는 워커에 눌린 키와 버튼을 떼게 한다(8.5).
+
+`JOURNAL_CORRUPT`로 멈춘 상태에서는 기록 파일에 쓰지 않는다. 받은 지시를 처리하지 않고 커서도 올리지 않으며 보고도 보내지 않는다. 대기 요청만 `state: BLOCKED`로 계속 보낸다. 상태 디렉터리를 비우는 스크립트(`tools/install/Reset-AgentState.cmd`)를 제공한다. 이 스크립트는 신원 파일까지 함께 지우므로 Agent는 새로 등록된다.
 
 ### 5.4 정리
 
@@ -156,22 +164,23 @@
 |---|---|
 | `runScenario` | 이미 받은 `runId`면 `instructionRejected`(`DUPLICATE_RUN`)만. 설비 미지정이면 `REJECTED`+`instructionRejected`(`NOT_ASSIGNED`). `BLOCKED`면 같은 방식으로 `AGENT_BLOCKED`. 큐가 64개면 `QUEUE_FULL`. 아니면 `QUEUED`. 거부한 `runId`도 받은 `runId`에 넣는다 |
 | `stopRun` | 실행 중인 그 실행에 "멈춤 요청" 표시를 한다. `StepRunner`가 단계 사이에서 본다. 대기 중이면 `CANCELED`(`STOP_REQUESTED`). 그 밖에는 아무 일도 없다 |
-| `cancelRun` | 대기 중이면 `CANCELED`(`STOP_REQUESTED`). 그 밖에는 아무 일도 없다 |
+| `cancelRun` | 대기 중이면 `CANCELED`(`CANCEL_REQUESTED`, 계약에 더한다). 그 밖에는 아무 일도 없다 |
 | `syncScenarios` | "동기화 필요" 표시를 한다. `RunLoop`가 실행 사이에 동기화한다. 실행 중이면 그 실행이 끝난 뒤다 |
-| `restartWorker` | "워커 재시작 요청" 표시를 한다. `WorkerManager`가 즉시 수행한다(8.4) |
+| `restartWorker` | `WorkerManager`가 즉시 수행한다(8.4). 떠 있는 워커가 없으면 아무 일도 하지 않는다 |
 | `updateAgent`, 모르는 종류 | `instructionRejected`(`UNSUPPORTED_INSTRUCTION`) |
 
-형식이 맞지 않는 아는 종류의 지시(예: `runId`가 없는 `runScenario`)는 `instructionRejected`(`INVALID_INSTRUCTION`)로 거부하고 커서를 올린다. 이 코드는 계약에 더한다(12절).
+형식이 맞지 않는 아는 종류의 지시는 `instructionRejected`(`INVALID_INSTRUCTION`)로 거부하고 커서를 올린다. `runScenario`이고 `runId`가 형식에 맞게 들어 있으면 그 `runId`를 받은 것으로 기억하고 `REJECTED`도 함께 보고한다. `runId`를 읽을 수 없으면 `instructionRejected`만 보낸다. 이 코드는 계약에 더한다(12절).
 
 ### 6.2 실행 상태
 
-계약의 상태 그림을 그대로 구현한다. 그림에 없는 전이를 요청하면 `AgentCore`가 예외를 던진다. 시험에서 모든 허용 전이와 모든 금지 전이를 확인한다.
+계약의 상태 그림을 그대로 구현한다. 그림에 없는 전이는 일어나지 않는다(4.2의 규칙대로 거절한다). 시험에서 모든 허용 전이와 모든 금지 전이를 확인한다.
 
 ### 6.3 설비 지정과 `BLOCKED`
 
 - 대기 응답의 `assignment`가 기록된 값과 다르면 대기 중인 실행을 `CANCELED`(`ASSIGNMENT_CHANGED`)로 끝내고 "동기화 필요" 표시를 한다. 실행 중인 실행은 그대로 둔다. 실행 전 검사는 실행 차례가 왔을 때의 `assignment`로 한다.
 - `409 MACHINE_MISMATCH`를 받으면 `BLOCKED`를 켜고 대기 중인 실행을 `CANCELED`(`AGENT_BLOCKED`)로 끝낸다. 대기 요청이 다시 200으로 돌아오면 `BLOCKED`를 끈다.
-- `401 TOKEN_REVOKED`를 받으면 대기 중인 실행을 같은 방식으로 끝내고, 실행 중인 실행이 끝나기를 기다린 뒤, `identity.json`을 지우고 `identityReset`을 기록하고 다시 등록한다. 보내지 못한 보고는 기록 파일에만 남는다. 받은 `runId`는 유지한다.
+- `401 TOKEN_REVOKED`를 받으면 대기 중인 실행을 같은 방식으로 끝내고, 실행 중인 실행이 끝나기를 기다린 뒤, 먼저 `identityReset`을 기록하고 그다음 `identity.json`을 지우고 다시 등록한다. 이 순서라야 중간에 죽어도 5.3의 4번이 마저 정리한다. 보내지 못한 보고는 기록 파일에만 남는다. 받은 `runId`는 유지한다.
+- 등록 응답을 받으면 `identity.json`을 쓰고 이어서 `identity`를 기록한다.
 
 ## 7. 시나리오 보관과 검사
 
@@ -199,7 +208,7 @@
 
 ### 7.3 형식 검사를 무엇으로 하는가
 
-`contract/schemas/`의 형식 정의를 JAR에 넣고, 계약 시험에 이미 쓰는 검증 라이브러리(`com.networknt:json-schema-validator`)를 실행에도 쓴다.
+`contract/schemas/`의 형식 정의를 JAR에 넣고, 계약 시험에 이미 쓰는 검증 라이브러리(`com.networknt:json-schema-validator`)를 실행에도 쓴다. `pom.xml`에서 이 라이브러리의 범위를 시험용에서 실행용으로 바꾼다.
 
 | 방법 | 장점 | 단점 |
 |---|---|---|
@@ -227,11 +236,15 @@
 
 - 감독 프로세스가 시작할 때는 워커를 띄우지 않는다.
 - 실행이 `RUNNING`이 되면 시나리오의 조작 단계를 모두 훑어 필요한 프로세스 이름과 동작 종류를 모은다. 지금 실행 중인 그 이름의 PID를 전부 찾는다. 아직 실행 중이 아닌 프로세스는 오류가 아니다.
+- PID는 현재 사용자가 띄웠고 시작 시각을 읽을 수 있는 프로세스만 센다. 워커는 시작 시각을 읽지 못하는 PID를 받으면 시작을 거부하기 때문이다. 다른 사용자의 같은 이름 프로세스는 후보가 아니다.
 - 지금 워커의 허용 목록이 필요한 PID와 동작을 모두 포함하면 그대로 쓴다. 아니면 워커를 내리고, **기존 허용 목록에 필요한 것을 더한 목록**으로 다시 띄운다. 기존 목록 가운데 이미 종료된 PID는 뺀다.
 - 조작 단계를 시작하기 직전에도 같은 검사를 한다. 시나리오 도중에 새로 뜬 프로그램, 도중에 재시작돼 PID가 바뀐 프로그램이 여기서 걸린다. 이때도 같은 방식으로 다시 띄운다.
 - 워커를 다시 띄우는 것은 **워커에 보낸 요청이 하나도 진행 중이 아닐 때만** 한다. 조작을 넘긴 뒤 응답을 기다리는 동안에는 하지 않는다.
 - 이렇게 계획해서 다시 띄우는 것은 정상 동작이다. `workerRestarted`를 보고하지 않고 실행 상태에도 영향이 없다. 대기 요청의 `worker` 값만 잠깐 `RESTARTING`이 된다.
+- 띄우는 사이에 PID가 사라져 워커가 시작을 거부하면(종료 코드 2) PID를 다시 찾아 한 번 더 띄운다.
 - 큐가 비고 10분 동안 실행이 없으면 워커를 내린다. 다음 실행은 필요한 것만 허용해 새로 띄운다. 허용 목록이 끝없이 쌓이지 않게 하기 위해서다.
+- 워커는 한 번 뜬 동안 조작 요청을 4,096개까지만 받는다. 감독 프로세스는 보낸 조작 수를 세어 4,000개가 되면 단계 사이에서 워커를 다시 띄운다.
+- 일부러 내려 둔 워커(시작 직후, 10분 쉰 뒤)는 대기 요청의 `worker`에 `STOPPED`로 보고한다. 이 값은 계약에 더한다. `DOWN`은 띄우려 했으나 실패한 경우에만 쓴다.
 
 내릴 때는 표준 입력을 닫고 5초를 기다린다. 그 안에 끝나지 않으면 강제 종료한다.
 
@@ -250,14 +263,16 @@
 |---|---|---|
 | 워커가 스스로 종료 | 프로세스 종료 | 실행 중인 실행이 있으면 `UNKNOWN`(`WORKER_RESTARTED`). 같은 허용 목록으로 다시 띄우고 `workerRestarted`(`CRASH`) 보고 |
 | 워커가 응답하지 않음 | 요청마다 기한. 읽기 20초, 조작 60초 | 강제 종료. 나머지는 위와 같고 원인은 `UNRESPONSIVE` |
-| `restartWorker` 지시 | — | 진행 중인 요청이 있어도 즉시 내리고 다시 띄운다. 실행 중이면 `UNKNOWN`(`WORKER_RESTARTED`). 원인은 `INSTRUCTION` |
+| `restartWorker` 지시 | — | 진행 중인 요청이 있어도 즉시 내리고 다시 띄운다. 실행 중이던 실행은 끝낸다. 원인은 `INSTRUCTION` |
 | 다시 띄우기가 3번 연속 실패 | 띄운 뒤 `getCapabilities` 응답 없음 | 대기 요청의 `worker`를 `DOWN`으로 보고한다. 이후 실행은 차례가 오면 다시 한 번 띄워 보고, 실패하면 `FAILED`(`WORKER_UNAVAILABLE`, 계약에 더한다) |
 
 계약의 규칙에서 한 가지를 좁힌다. 워커가 죽었을 때 실행 중이던 단계가 **조작을 아직 넘기지 않은 상태**(대상 찾기, `check`, `waitFor`, `pre` 확인 중)였다면 설비에 아무것도 보내지 않은 것이 확실하므로 `UNKNOWN`이 아니라 `FAILED`(`WORKER_RESTARTED`)로 끝낸다. 조작을 넘긴 뒤(응답 대기, `post` 확인 중)였다면 `UNKNOWN`이다. `restartWorker` 지시에도 같은 구분을 쓴다. 이 내용은 계약에 반영한다(12절).
 
+이 구분이 어긋나지 않도록 워커에는 "세대 번호"를 둔다. 워커를 띄울 때마다 1씩 오른다. `StepRunner`는 조작을 넘길 때 `WorkerManager`의 잠금을 쥐고 ① 세대가 단계를 시작할 때와 같은지 확인하고 ② `dispatched`를 기록하고 ③ 요청을 보낸다. 워커를 내리는 쪽도 같은 잠금을 쥐고 내린 뒤 `dispatched` 유무로 `FAILED`와 `UNKNOWN`을 정한다. 그래서 "안 보냈다고 보고한 뒤에 보내지는" 순서는 생기지 않는다. 세대가 달라졌으면 조작을 보내지 않는다.
+
 ### 8.5 강제 종료 뒤 눌린 키와 버튼
 
-워커는 정상 종료와 입력 실패 때 자신이 누른 키와 버튼을 뗀다. 강제 종료되면 떼지 못한다. 물리 클릭 요청이 진행 중일 때 워커를 강제 종료했다면, 새 워커를 `--release-input-at-start` 옵션으로 띄운다. 이 옵션을 받은 워커는 시작하면서 마우스 왼쪽·오른쪽·가운데 버튼과 Shift·Ctrl·Alt 가운데 눌린 상태로 보이는 것에 떼는 입력을 보낸다. 기존 워커 코드에 더하는 것은 이 옵션 하나다. Java 워커에만 구현한다.
+워커는 정상 종료와 입력 실패 때 자신이 누른 키와 버튼을 뗀다. 강제 종료되면 떼지 못한다. 물리 클릭 요청이 진행 중일 때 워커를 강제 종료했거나 감독 프로세스가 물리 클릭을 넘긴 채 죽었다면(5.3의 6번), 다음 워커를 `--release-input at-start` 옵션으로 띄운다. 계약은 이 일을 "감독 프로세스가 한다"고 적는데, 실제 입력은 감독 프로세스가 띄운 새 워커가 보낸다. 문구를 맞춘다(12절). 이 옵션을 받은 워커는 시작하면서 마우스 왼쪽·오른쪽·가운데 버튼과 Shift·Ctrl·Alt 가운데 눌린 상태로 보이는 것에 떼는 입력을 보낸다. 기존 워커 코드에 더하는 것은 이 옵션 하나다. Java 워커에만 구현한다.
 
 ## 9. 단계 실행기(`StepRunner`)
 
@@ -269,10 +284,12 @@
 2. 워커의 `listWindows`에서 그 PID들에 속하고 이름이 `window.title`과 같은 창을 고른다. 0개면 `WINDOW_NOT_FOUND`, 2개 이상이면 `AMBIGUOUS_WINDOW`.
 3. `element`가 없으면 창이 대상이다. 끝.
 4. `snapshot`(`maxDepth` 32, `maxElements` 2000). 대상에 `backend`가 있으면 그대로 넘기고, 없으면 넘기지 않는다(워커의 기본값, Windows에서는 UIA).
-5. `scope`가 있으면 `findElement`로 범위 요소를 찾고, 그 요소를 `scopeRef`로 준 `snapshot`을 다시 받는다.
-6. `findElement`로 `element`를 찾는다. 워커의 오류 코드(`ELEMENT_NOT_FOUND`, `AMBIGUOUS_ELEMENT`, `INCOMPLETE_SNAPSHOT`)를 그대로 쓴다.
+5. `scope`가 있으면 `findElement`로 범위 요소를 찾는다. 스냅샷은 다시 받지 않는다. 범위부터 다시 받은 스냅샷의 요소는 물리 클릭에서 좌표를 검증하지 못하기 때문이다.
+6. `findElement`로 `element`를 찾는다. 범위가 있으면 그 요소를 `scopeRef`로 준다. 워커의 오류 코드(`ELEMENT_NOT_FOUND`, `AMBIGUOUS_ELEMENT`, `INCOMPLETE_SNAPSHOT`)를 그대로 쓴다.
 
 스냅샷과 참조는 단계마다 새로 받는다. 단계 사이에 재사용하지 않는다.
+
+`listWindows`는 일부 백엔드가 실패해도 성공으로 답한다. 창을 찾지 못했는데 응답에 실패한 백엔드가 적혀 있으면 `WINDOW_NOT_FOUND`가 아니라 그 백엔드의 오류 코드로 끝낸다. "창이 없다"와 "창을 읽지 못했다"를 섞으면 `absent` 조건이 잘못 참이 된다.
 
 ### 9.2 조건 확인
 
@@ -284,7 +301,7 @@
 
 `AMBIGUOUS_*`, `INCOMPLETE_SNAPSHOT`, 그 밖의 워커 오류는 참도 거짓도 아닌 오류다. 단계는 그 코드로 끝난다.
 
-기다리는 확인(`waitFor`, `post`)은 250 ms 간격으로 다시 확인한다. 제한 시간이 지나기 전에 한 번은 반드시 확인한다. 기다리는 동안 오류가 나오면 기다리지 않고 바로 끝낸다.
+기다리는 확인(`waitFor`, `post`)은 250 ms 간격으로 다시 확인한다. 제한 시간이 지나기 전에 한 번은 반드시 확인한다. 기다리는 동안 `AMBIGUOUS_*`나 `INCOMPLETE_SNAPSHOT`이 나오면 기다리지 않고 바로 끝낸다. 잠깐 지나가는 오류(`TIMEOUT`, `TARGET_NOT_RESPONDING`, `STALE_REFERENCE`)는 "아직 아님"으로 보고 제한 시간까지 다시 확인한다.
 
 ### 9.3 조작 단계의 순서
 
@@ -295,15 +312,15 @@
 4. pre 확인 (있으면)                         거짓 → FAILED (STEP_PRECONDITION_FALSE)
 5. 대상 찾기                                 실패 → FAILED (그 코드)
 6. pointer 클릭이면 activateWindow           실패 → FAILED (그 코드)
-7. "조작 넘김" 기록  ← 여기서부터 실패는 UNKNOWN
+7. 세대 확인, "조작 넘김" 기록  ← 여기서부터 실패는 UNKNOWN
 8. 조작 요청 (invoke / defaultAction / clickElement / setValue)
 9. post 확인 (있으면)                        미확인 → UNKNOWN (POSTCONDITION_UNCONFIRMED)
 10. stepFinished 기록·보고
 ```
 
-- 7번의 "조작 넘김"은 기록 파일에 적는다(`k: "run"`의 부가 값 `dispatched: <stepId>`). 재시작한 감독 프로세스가 `FAILED`와 `UNKNOWN`을 구분하는 근거다. `RUNNING`으로 남은 실행에 이 표시가 없는 단계에서 멈췄다면 `FAILED`(`AGENT_RESTARTED`), 있으면 `UNKNOWN`(`AGENT_RESTARTED`)이다. 8.4와 같은 좁히기이고 계약에 반영한다.
+- 7번의 "조작 넘김"은 기록 파일에 적는다(`k: "dispatched"`). 재시작한 감독 프로세스가 `FAILED`와 `UNKNOWN`을 구분하는 근거다(5.3의 6번). 8.4와 같은 좁히기이고 계약에 반영한다.
 - 4번과 5번 사이에 화면이 바뀔 수 있다. 워커가 조작 직전에 참조를 다시 검증하므로(`STALE_REFERENCE`) 바뀐 대상을 누르지는 않는다.
-- 조작 요청의 `id`는 `<runId>:<단계 번호>`다. 같은 조작을 두 번 보내면 워커가 `DUPLICATE_COMMAND`로 막는다.
+- 워커 요청의 `id`는 창 활성화가 `<runId>:<단계 번호>:a`, 조작이 `<runId>:<단계 번호>:x`다. 워커는 창 활성화의 `id`도 기억하므로 둘이 같으면 조작이 `DUPLICATE_COMMAND`로 막힌다. 워커의 중복 방지는 워커가 떠 있는 동안에만 유효하다. 두 번 보내지 않는 것은 감독 프로세스의 `dispatched` 기록이 보장한다.
 - 조작은 한 번만 보낸다. 어떤 오류에도 다시 보내지 않는다.
 
 ### 9.4 조작 요청의 결과 판정
@@ -311,9 +328,9 @@
 | 워커의 응답 | 단계 결과 |
 |---|---|
 | 성공 | `post`로 진행 |
-| `PERMISSION_DENIED`, `PATTERN_UNSUPPORTED`, `PRECONDITION_FAILED`, `STALE_REFERENCE`, `INVALID_REQUEST`, `DUPLICATE_COMMAND`, `UNKNOWN_OPERATION` | `FAILED` |
-| 물리 입력 오류이고 `inputSent: false` | `FAILED` |
-| 그 밖의 모든 오류, 기한 초과, 워커 종료 | `UNKNOWN` |
+| `PERMISSION_DENIED`, `PATTERN_UNSUPPORTED`, `PRECONDITION_FAILED`, `STALE_REFERENCE`, `INVALID_REQUEST`, `DUPLICATE_COMMAND`, `UNKNOWN_OPERATION`, `SESSION_LIMIT` | `FAILED` |
+| 물리 입력 거부 코드(`INPUT_UNAVAILABLE`, `INPUT_DESKTOP_UNAVAILABLE`, `INTEGRITY_MISMATCH`, `FOREGROUND_MISMATCH`, `WINDOW_OBSCURED`, `USER_INPUT_CONFLICT`, `BOUNDS_UNVERIFIED`, `INPUT_BLOCKED`)이고 `inputSent: false` | `FAILED` |
+| 그 밖의 모든 오류(`INTERNAL_ERROR`는 `inputSent` 값과 무관하게 여기), 기한 초과, 워커 종료 | `UNKNOWN` |
 
 `FAILED` 목록의 각 코드가 실제로 "조작을 보내기 전"에만 나오는지는 B1에서 워커 코드를 한 줄씩 대조해 확인한다. 확인하지 못한 코드는 목록에서 빼고 `UNKNOWN`으로 둔다. 계약의 목록은 그 결과로 확정한다.
 
@@ -382,7 +399,10 @@ Windows 작업 스케줄러에 "사용자 로그온 시 실행" 작업으로 등
 |---|---|
 | `AMBIGUOUS_PROCESS` 삭제. 같은 이름의 프로세스는 모두 후보이고 창 제목으로 구분한다 | 8.3 |
 | 워커 재시작·Agent 재시작 때 조작을 넘기기 전이었으면 `FAILED`, 넘긴 뒤였으면 `UNKNOWN` | 8.4, 9.3. 확실히 안 누른 경우까지 "결과 모름"으로 보고하지 않기 위해서다 |
-| 사유 코드 추가: `SCREEN_LOCKED`, `WORKER_UNAVAILABLE` | 7.2, 8.4 |
+| 사유 코드 추가: `SCREEN_LOCKED`, `WORKER_UNAVAILABLE`, `CANCEL_REQUESTED` | 7.2, 8.4, 6.1 |
+| 대기 요청의 `worker`에 `STOPPED` 추가 | 8.2 |
+| `workerRestarted`는 지시·비정상 종료·무응답으로 다시 띄웠을 때만 보고한다. 허용 목록을 바꾸려고 다시 띄운 것은 보고하지 않는다 | 8.2 |
+| 강제 종료 뒤 키·버튼 해제는 "감독 프로세스가 새 워커를 통해" 한다 | 8.5 |
 | 지시 거부 코드 추가: `INVALID_INSTRUCTION` | 6.1 |
 | 조작 전 거부로 보는 워커 오류 목록 확정 | 9.4 |
 | "받을 때는 설비 지정과 `BLOCKED`만 본다"는 문장에 큐 가득 참과 `runId` 중복을 더한다 | 계약 검토에서 남긴 문구 오류 |
@@ -425,6 +445,9 @@ Windows에서만 확인할 수 있는 것은 사용자가 스크립트(`tools/Te
 | 검증 라이브러리를 실행에 쓰면 감독 프로세스의 메모리가 늘어난다 | B2에서 잰다. 설비 PC에 부담이면 손으로 짠 검사기로 바꾼다. 두 방법의 판정이 같은지 볼 예시는 이미 있다 |
 | 워커를 다시 띄우는 동안(약 0.6초) 실행 시작이 늦어진다 | 평소에는 일어나지 않는다. 합격 기준 9로 잰다 |
 | 기록 파일을 줄마다 디스크에 확정하면 느린 디스크에서 단계마다 수십 ms가 든다 | 단계당 2~3줄이다. 측정해 문서에 적는다 |
+| 등록 응답을 받고 신원 파일을 쓰기 전에 죽으면 서버에 주인 없는 Agent ID가 하나 남는다 | Agent 쪽에서는 막을 수 없다. 서버(D)가 같은 PC의 재등록을 정리해야 한다. D의 요구 사항으로 넘긴다 |
+| 서버와 오래 끊기면 보내지 못한 보고가 디스크에 쌓인다 | 이 버전은 상한을 두지 않는다. 보고 한 건은 수백 바이트다 |
+| 물리 클릭 도중 사람이 마우스나 키보드를 만지면 워커가 클릭을 중단한다(`USER_INPUT_CONFLICT`) | 입력을 보내기 전이면 `FAILED`, 보낸 뒤면 `UNKNOWN`이다. 잘못 누르지는 않는다 |
 
 ## 16. 만든 사람이 정한 것
 
