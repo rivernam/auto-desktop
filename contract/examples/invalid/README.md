@@ -19,7 +19,7 @@
 | `scenario/click-without-element.json` | `$.steps[1].target` | `required` | 조작 대상은 요소가 필수다 |
 | `scenario/placeholder-in-process.json` | `$.steps[1].target.process` | `pattern` | 프로세스 이름에는 치환 자리를 쓸 수 없다 |
 | `scenario/wait-with-coordinates.json` | `$.steps[2]` | `additionalProperties` | 단계에 정의되지 않은 필드(좌표)가 있다 |
-| `instruction/unknown-type.json` | `$.type` | `enum` | 정의되지 않은 지시 종류 |
+| `instruction/unknown-type-without-issued-at.json` | `$` | `required` | 모르는 종류의 지시도 `seq`, `type`, `issuedAt`은 필수다 |
 | `instruction/run-without-sha.json` | `$` | `required` | `runScenario`는 `sha256`이 필수다 |
 | `instruction/run-uppercase-sha.json` | `$.sha256` | `pattern` | 지문은 소문자 16진수다 |
 | `instruction/seq-as-string.json` | `$.seq` | `type` | `seq`는 정수다 |
@@ -33,3 +33,5 @@
 | `events.request/unknown-run-state.json` | `$.events[0].state` | `enum` | 정의되지 않은 실행 상태 |
 | `events.request/local-time.json` | `$.events[0].time` | `pattern` | 시각은 UTC(`Z`)다 |
 | `scenario-list/version-zero.json` | `$.scenarios[0].version` | `minimum` | 버전은 1 이상이다 |
+| `instruction/run-control-char-param.json` | `$.params.recipe` | `pattern` | 실행 값에는 제어 문자를 쓸 수 없다 |
+| `scenario/enum-control-char.json` | `$.params.recipe.enum[0]` | `pattern` | 허용 값에는 제어 문자를 쓸 수 없다 |

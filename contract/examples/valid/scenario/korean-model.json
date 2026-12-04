@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "alarm-ack-etch",
+  "version": 1,
+  "name": "Acknowledge alarm",
+  "equipmentModel": "식각 모델 X",
+  "pcRole": "SUB",
+  "steps": [
+    {
+      "id": "alarm-shown",
+      "do": "check",
+      "condition": {
+        "state": "enabled",
+        "target": {
+          "process": "EqSub.exe",
+          "window": {
+            "title": "Alarm"
+          },
+          "backend": "MSAA",
+          "element": {
+            "name": "Acknowledge",
+            "role": "Button"
+          }
+        }
+      }
+    },
+    {
+      "id": "ack",
+      "do": "click",
+      "method": "defaultAction",
+      "target": {
+        "process": "EqSub.exe",
+        "window": {
+          "title": "Alarm"
+        },
+        "backend": "MSAA",
+        "scope": {
+          "className": "AlarmPanel"
+        },
+        "element": {
+          "name": "Acknowledge",
+          "role": "Button"
+        }
+      },
+      "post": {
+        "timeoutMs": 5000,
+        "conditions": [
+          {
+            "state": "absent",
+            "target": {
+              "process": "EqSub.exe",
+              "window": {
+                "title": "Alarm"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

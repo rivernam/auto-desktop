@@ -3,46 +3,123 @@
   "$id": "https://auto-desktop.invalid/contract/common.schema.json",
   "title": "Definitions shared by the server-agent contract schemas",
   "$defs": {
-    "code": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,63}$"},
-    "message": {"type": "string", "maxLength": 512},
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 512
+    },
     "utcTime": {
       "type": "string",
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
     },
-    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-    "agentId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
-    "runId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
-    "scenarioId": {"type": "string", "pattern": "^[a-z0-9-]{1,64}$"},
-    "scenarioVersion": {"type": "integer", "minimum": 1},
-    "stepId": {"type": "string", "pattern": "^[a-z0-9-]{1,64}$"},
-    "paramName": {"type": "string", "pattern": "^[A-Za-z0-9_]{1,32}$"},
-    "equipmentId": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"},
-    "equipmentModel": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$"},
-    "pcRole": {"type": "string", "pattern": "^[A-Z0-9_]{1,32}$"},
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "agentId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "runId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "scenarioId": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$"
+    },
+    "scenarioVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "stepId": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$"
+    },
+    "paramName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_]{1,32}$"
+    },
+    "equipmentId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "equipmentModel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "pcRole": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_]{1,32}$"
+    },
     "machine": {
       "type": "object",
-      "required": ["machineGuid", "macAddresses", "ipAddresses", "hostname"],
+      "required": [
+        "machineGuid",
+        "macAddresses",
+        "ipAddresses",
+        "hostname"
+      ],
       "properties": {
-        "machineGuid": {"type": "string", "minLength": 1, "maxLength": 64},
+        "machineGuid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
         "macAddresses": {
-          "type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true,
-          "items": {"type": "string", "pattern": "^[0-9A-F]{2}(-[0-9A-F]{2}){5}$"}
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9A-F]{2}(-[0-9A-F]{2}){5}$"
+          }
         },
         "ipAddresses": {
-          "type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true,
-          "items": {"type": "string", "minLength": 1, "maxLength": 45}
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 45
+          }
         },
-        "hostname": {"type": "string", "minLength": 1, "maxLength": 255},
-        "os": {"type": "string", "minLength": 1, "maxLength": 128}
+        "hostname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "os": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
       },
       "additionalProperties": false
     },
     "error": {
       "type": "object",
-      "required": ["code", "message"],
+      "required": [
+        "code",
+        "message"
+      ],
       "properties": {
-        "code": {"$ref": "#/$defs/code"},
-        "message": {"$ref": "#/$defs/message"}
+        "code": {
+          "$ref": "#/$defs/code"
+        },
+        "message": {
+          "$ref": "#/$defs/message"
+        }
       },
       "additionalProperties": false
     }

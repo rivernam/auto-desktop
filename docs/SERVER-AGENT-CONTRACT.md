@@ -553,7 +553,7 @@ Agent는 실행 상태가 바뀔 때와 단계가 시작하고 끝날 때 보고
 | `scenarioId` | 영문 소문자·숫자·`-`, 1~64자 |
 | `version` | 1 이상의 정수 |
 | `name` | 표시용. 1~128자 |
-| `equipmentModel` | 대상 설비 모델. Agent의 `assignment.equipmentModel`과 같아야 실행한다 |
+| `equipmentModel` | 대상 설비 모델(1~64자, 제어 문자 불가). Agent의 `assignment.equipmentModel`과 같아야 실행한다 |
 | `pcRole` | 대상 PC 역할(영문 대문자·숫자·`_`, 1~32자). Agent의 `assignment.pcRole`과 같아야 실행한다 |
 | `params` | 실행 값 선언. 생략할 수 있다 |
 | `steps` | 1~500개 |
@@ -656,6 +656,36 @@ Agent는 실행 상태가 바뀔 때와 단계가 시작하고 끝날 때 보고
 | `STOP_REQUESTED` | `stopRun` |
 
 실행 워커의 오류 코드(`WINDOW_NOT_FOUND`, `AMBIGUOUS_ELEMENT`, `INCOMPLETE_SNAPSHOT`, `ACTION_OUTCOME_UNKNOWN`, `TARGET_NOT_RESPONDING` 등)는 그대로 전달한다. [실행 워커의 오류 코드](API.md)
+
+## 확장과 검증 정책
+
+- 형식 정의는 `/api/v1`과 `schemaVersion` 1의 형식을 그대로 적은 것이다. 지시를 제외한 요청, 응답, 보고, 시나리오는 정의되지 않은 필드를 허용하지 않는다. 필드를 더하려면 서버와 Agent의 형식 정의를 함께 올린다.
+- 지시만 열려 있다. 형식 정의는 모르는 `type`의 지시를 `seq`, `type`, `issuedAt`만 갖추면 통과시킨다. Agent는 응답 전체를 버리지 않고 지시마다 판단한다. 아는 종류는 그 종류의 필드 규칙으로 검사하고, 모르는 종류는 `UNSUPPORTED_INSTRUCTION`으로 거부한 뒤 커서를 올린다. 서버가 새 지시 종류를 먼저 배포해도 구버전 Agent의 대기 요청이 막히지 않는다.
+- 서버는 Agent가 보낸 요청과 보고를, Agent는 서버가 보낸 응답과 시나리오를 형식 정의로 검사한다. 시나리오는 서버가 저장할 때, 작성 도구가 내보낼 때, Agent가 실행하기 직전에 같은 형식 정의로 검사한다.
+
+## 형식 제한
+
+본문에 적지 않은 길이와 문자 제한이다. 기준은 형식 정의다.
+
+| 값 | 제한 |
+|---|---|
+| `agentId`, `runId` | 영문·숫자·`_`·`-`, 1~64자 |
+| `equipmentId`, `equipmentModel` | 1~64자. 제어 문자를 뺀 모든 문자(한글과 공백 포함) |
+| `enrollmentKey` | 16~256자 |
+| `token` | 32~512자 |
+| `agentVersion` | 1~32자 |
+| `macAddresses` | 1~16개. 대문자 16진수 두 자리를 `-`로 이은 형식(`00-1B-44-11-3A-B7`) |
+| `ipAddresses` | 1~32개. 각 1~45자 |
+| `hostname` | 1~255자 |
+| `message` | 512자 이하 |
+| 오류·사유 코드 | 대문자로 시작하는 대문자·숫자·`_`, 1~64자 |
+| 시각 | UTC. `2026-12-03T05:14:07Z` 또는 소수 초 1~9자리 |
+| 실행 값 선언 | 시나리오당 32개 이하 |
+| `runScenario.params`의 값 | 1~256자. 제어 문자 불가 |
+| `setValue`의 `value` | 4096자 이하 |
+| Locator 필드 값, `window.title` | 1~256자 |
+| 대기 응답과 보고 응답의 `instructions` | 64건 이하 |
+| 시나리오 목록 | 1000건 이하 |
 
 ## 검증
 
