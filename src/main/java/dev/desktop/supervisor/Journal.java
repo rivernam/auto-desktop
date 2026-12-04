@@ -5,26 +5,28 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.Closeable;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.util.function.Consumer;
 
 /**
  * Append-only record file. One line is one set of changes that must happen together: it is on disk
  * whole or not at all. A change counts as made only after {@link #append} returns.
+ *
+ * <p>The file is written through RandomAccessFile on purpose: a FileChannel closes itself for good
+ * when the writing thread is interrupted, and the journal must outlive a canceled thread.
  */
 final class Journal implements Closeable {
     static final long COMPACT_BYTES = 8L * 1024 * 1024;
 
     private final Path file;
     private final Clock clock;
-    private FileChannel channel;
+    private RandomAccessFile out;
+    private long length;
     private long nextN;
 
     private Journal(Path file, Clock clock) {
@@ -36,19 +38,19 @@ final class Journal implements Closeable {
     static Journal open(Path file, Clock clock, Consumer<ArrayNode> recordsOfOneLine)
             throws IOException, JournalCorruptException {
         Journal journal = new Journal(file, clock);
-        journal.channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.READ,
-                StandardOpenOption.WRITE);
+        journal.out = new RandomAccessFile(file.toFile(), "rw");
         try {
             journal.replay(recordsOfOneLine);
         } catch (IOException | JournalCorruptException | RuntimeException e) {
-            journal.channel.close();
+            journal.out.close();
             throw e;
         }
         return journal;
     }
 
     private void replay(Consumer<ArrayNode> consumer) throws IOException, JournalCorruptException {
-        byte[] bytes = Files.readAllBytes(file);
+        byte[] bytes = new byte[(int) out.length()];
+        out.readFully(bytes);
         long expected = 1;
         int start = 0;
         int goodEnd = 0;
@@ -69,10 +71,10 @@ final class Journal implements Closeable {
             goodEnd = start;
         }
         if (goodEnd < bytes.length) {
-            channel.truncate(goodEnd);
-            channel.force(true);
+            out.setLength(goodEnd);
+            out.getFD().sync();
         }
-        channel.position(goodEnd);
+        length = goodEnd;
         nextN = expected;
     }
 
@@ -91,11 +93,26 @@ final class Journal implements Closeable {
         }
     }
 
-    /** Writes the records as one line and returns after the bytes are forced to disk. */
+    /**
+     * Writes the records as one line and returns after the bytes are forced to disk. When that
+     * fails, whatever part of the line reached the file is cut off again.
+     */
     synchronized void append(ArrayNode records) throws IOException {
-        if (channel == null || !channel.isOpen()) throw new IOException("The journal is closed.");
-        channel.write(ByteBuffer.wrap(line(nextN, records)));
-        channel.force(true);
+        if (out == null) throw new IOException("The journal is closed.");
+        byte[] bytes = line(nextN, records);
+        try {
+            out.seek(length);
+            out.write(bytes);
+            out.getFD().sync();
+        } catch (IOException e) {
+            try {
+                out.setLength(length);
+            } catch (IOException ignored) {
+                // A partial last line is dropped at the next start.
+            }
+            throw e;
+        }
+        length += bytes.length;
         nextN++;
     }
 
@@ -106,34 +123,34 @@ final class Journal implements Closeable {
     }
 
     synchronized long sizeBytes() {
-        try {
-            return channel.size();
-        } catch (IOException e) {
-            return 0;
-        }
+        return length;
     }
 
     /** Replaces the file atomically with one that holds only the snapshot line. */
     synchronized void compact(ArrayNode snapshotRecords) throws IOException {
-        if (channel == null || !channel.isOpen()) throw new IOException("The journal is closed.");
+        if (out == null) throw new IOException("The journal is closed.");
         Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
-        try (FileChannel out = FileChannel.open(temporary, StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            out.write(ByteBuffer.wrap(line(1, snapshotRecords)));
-            out.force(true);
+        Files.deleteIfExists(temporary);
+        try (RandomAccessFile next = new RandomAccessFile(temporary.toFile(), "rw")) {
+            next.write(line(1, snapshotRecords));
+            next.getFD().sync();
         }
-        channel.close();
+        out.close();
+        out = null;
+        boolean moved = false;
         try {
             Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            moved = true;
         } finally {
-            channel = FileChannel.open(file, StandardOpenOption.READ, StandardOpenOption.WRITE);
-            channel.position(channel.size());
+            out = new RandomAccessFile(file.toFile(), "rw");
+            length = out.length();
         }
-        nextN = 2;
+        if (moved) nextN = 2;
     }
 
     @Override
     public synchronized void close() throws IOException {
-        if (channel != null) channel.close();
+        if (out != null) out.close();
+        out = null;
     }
 }

@@ -71,9 +71,24 @@ final class TargetResolver {
             if (target.scope != null) scopeRef = worker.read(find(snapshotId, target.scope, null)).get("ref").asText();
             return new Resolved(window, worker.read(find(snapshotId, target.element, scopeRef)));
         } catch (WorkerFailure failure) {
+            if (failure.code.equals("WINDOW_NOT_FOUND")) {
+                boolean gone = closed(window);
+                throw new NotResolved(gone ? "WINDOW_NOT_FOUND" : "WINDOW_NOT_READABLE", gone);
+            }
             if (NOT_RESOLVED.contains(failure.code)) throw new NotResolved(failure.code, ABSENCE.contains(failure.code));
             throw failure;
         }
+    }
+
+    /**
+     * The worker answers WINDOW_NOT_FOUND both for a window that closed and for one it failed to
+     * read. Only a complete window list without the window proves that it closed.
+     */
+    private boolean closed(Window window) throws WorkerFailure {
+        WindowList list = worker.listWindows();
+        if (!list.failedBackendCodes.isEmpty()) return false;
+        for (Window listed : list.windows) if (listed.windowId.equals(window.windowId)) return false;
+        return true;
     }
 
     private static ObjectNode find(String snapshotId, Map<String, String> locator, String scopeRef) {

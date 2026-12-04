@@ -264,6 +264,14 @@ class StepRunnerTest {
     }
 
     @Test
+    void lastStepAndRunEndShareAJournalLine() throws Exception {
+        runner.run("r1", Scenarios.plan(click("go", "invoke", loadButton())));
+        String[] lines = journal().split("\n");
+        String last = lines[lines.length - 1];
+        assertTrue(last.contains("stepFinished") && last.contains("SUCCEEDED"), last);
+    }
+
+    @Test
     void postConfirmed() throws Exception {
         worker.onAct(request -> worker.addWindow(10, "Done"));
         ObjectNode step = post(click("go", "invoke", loadButton()), 5000,

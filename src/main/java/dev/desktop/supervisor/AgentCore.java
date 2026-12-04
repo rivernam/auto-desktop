@@ -46,6 +46,8 @@ final class AgentCore implements Closeable {
     private final Path journalFile;
     private Journal journal;
     private boolean corrupt;
+    /** Set when a journal write fails: nothing more is accepted, started or handed over. */
+    private boolean journalFailed;
 
     private long cursor;
     private long nextEventSeq = 1;
@@ -77,8 +79,9 @@ final class AgentCore implements Closeable {
         try {
             core.journal = Journal.open(core.journalFile, clock, line -> line.forEach(core::apply));
             core.replaying = false;
-        } catch (JournalCorruptException e) {
+        } catch (JournalCorruptException | RuntimeException e) {
             // The readable prefix stays in memory for reporting; nothing is written or executed any more.
+            // A line that parses but does not have the expected fields is damage too.
             core.corrupt = true;
             return core;
         }
@@ -100,7 +103,7 @@ final class AgentCore implements Closeable {
     // ---- from the server -------------------------------------------------------------------
 
     synchronized void onInstructions(JsonNode instructions) {
-        if (corrupt || instructions == null) return;
+        if (halted() || instructions == null) return;
         for (JsonNode instruction : instructions) {
             long seq = instruction.path("seq").asLong(-1);
             if (seq <= cursor) continue;
@@ -175,7 +178,7 @@ final class AgentCore implements Closeable {
     }
 
     synchronized void onAssignment(Assignment next) {
-        if (corrupt || java.util.Objects.equals(assignment, next)) return;
+        if (halted() || java.util.Objects.equals(assignment, next)) return;
         ArrayNode records = records();
         ObjectNode record = records.addObject().put("k", "assignment");
         if (next == null) record.putNull("assignment");
@@ -186,14 +189,14 @@ final class AgentCore implements Closeable {
     }
 
     synchronized void onEventsAcked(long ackedEventSeq) {
-        if (corrupt || pending.isEmpty() || ackedEventSeq < pending.peekFirst().get("eventSeq").asLong()) return;
+        if (halted() || pending.isEmpty() || ackedEventSeq < pending.peekFirst().get("eventSeq").asLong()) return;
         ArrayNode records = records();
         records.addObject().put("k", "ack").put("ackedEventSeq", ackedEventSeq);
         commit(records);
     }
 
     synchronized void setBlocked(boolean on) {
-        if (corrupt || blocked == on) return;
+        if (halted() || blocked == on) return;
         ArrayNode records = records();
         records.addObject().put("k", "blocked").put("on", on);
         if (on) cancelQueued(records, "AGENT_BLOCKED");
@@ -201,14 +204,14 @@ final class AgentCore implements Closeable {
     }
 
     synchronized void recordIdentity(String id) {
-        if (corrupt) return;
+        if (halted()) return;
         ArrayNode records = records();
         records.addObject().put("k", "identity").put("agentId", id);
         commit(records);
     }
 
     synchronized void resetIdentity(String newAgentIdOrNull) {
-        if (corrupt) return;
+        if (halted()) return;
         ArrayNode records = records();
         ObjectNode record = records.addObject().put("k", "identityReset");
         if (newAgentIdOrNull != null) record.put("agentId", newAgentIdOrNull);
@@ -218,7 +221,7 @@ final class AgentCore implements Closeable {
     // ---- at the equipment PC ---------------------------------------------------------------
 
     synchronized void localStop() {
-        if (corrupt || (current == null && queue.isEmpty())) return;
+        if (halted() || (current == null && queue.isEmpty())) return;
         ArrayNode records = records();
         if (current != null && stopCode == null)
             records.addObject().put("k", "stop").put("runId", current).put("code", "LOCAL_STOP_REQUESTED");
@@ -229,7 +232,7 @@ final class AgentCore implements Closeable {
     // ---- run loop and step runner ----------------------------------------------------------
 
     synchronized Optional<QueuedRun> peekNext() {
-        if (corrupt || current != null || queue.isEmpty()) return Optional.empty();
+        if (halted() || current != null || queue.isEmpty()) return Optional.empty();
         return Optional.of(queue.values().iterator().next());
     }
 
@@ -247,7 +250,7 @@ final class AgentCore implements Closeable {
 
     /** Changes the state only when the run is in the expected state now. */
     private boolean transition(String runId, RunState expected, RunState next, Reason reason) {
-        if (corrupt || runs.get(runId) != expected || !RunState.allowed(expected, next)) return false;
+        if (halted() || runs.get(runId) != expected || !RunState.allowed(expected, next)) return false;
         if (next == RunState.RUNNING && current != null) return false;
         ArrayNode records = records();
         addRun(records, runId, next, reason, null);
@@ -256,14 +259,16 @@ final class AgentCore implements Closeable {
     }
 
     synchronized void stepStarted(String runId, String stepId, int index) {
-        if (corrupt || !runId.equals(current)) return;
+        if (halted() || !runId.equals(current)) return;
         ArrayNode records = records();
         addEvent(records, "stepStarted").put("runId", runId).put("stepId", stepId).put("index", index);
         commit(records);
     }
 
+    /** Throws when the hand-over cannot be recorded: the caller must then not send the action. */
     synchronized void dispatched(String runId, String stepId, boolean pointer) {
-        if (corrupt || !runId.equals(current)) return;
+        if (halted()) throw new IllegalStateException("The journal cannot be written.");
+        if (!runId.equals(current)) return;
         ArrayNode records = records();
         records.addObject().put("k", "dispatched").put("runId", runId).put("stepId", stepId).put("pointer", pointer);
         commit(records);
@@ -271,12 +276,23 @@ final class AgentCore implements Closeable {
 
     synchronized void stepFinished(String runId, String stepId, int index, String outcome, long elapsedMs,
             Reason errorOrNull) {
-        if (corrupt || !runId.equals(current)) return;
+        stepFinished(runId, stepId, index, outcome, elapsedMs, errorOrNull, null, null);
+    }
+
+    /**
+     * Step end and, when the step ends the run, the run's final state in one journal line. Written
+     * apart, a power cut between the two would close an UNKNOWN run as FAILED at the next start.
+     */
+    synchronized void stepFinished(String runId, String stepId, int index, String outcome, long elapsedMs,
+            Reason errorOrNull, RunState terminalOrNull, Reason runReasonOrNull) {
+        if (halted() || !runId.equals(current)) return;
         ArrayNode records = records();
         ObjectNode event = addEvent(records, "stepFinished").put("runId", runId).put("stepId", stepId)
                 .put("index", index).put("outcome", outcome).put("elapsedMs", Math.max(0, elapsedMs));
         if (errorOrNull != null)
             event.putObject("error").put("code", errorOrNull.code).put("message", errorOrNull.message);
+        if (terminalOrNull != null && RunState.allowed(RunState.RUNNING, terminalOrNull))
+            addRun(records, runId, terminalOrNull, runReasonOrNull, null);
         commit(records);
     }
 
@@ -290,14 +306,14 @@ final class AgentCore implements Closeable {
     }
 
     synchronized void workerRestarted(String cause) {
-        if (corrupt) return;
+        if (halted()) return;
         ArrayNode records = records();
         addEvent(records, "workerRestarted").put("cause", cause);
         commit(records);
     }
 
     synchronized void scenarioSynced(String scenarioId, int version, String sha256) {
-        if (corrupt) return;
+        if (halted()) return;
         ArrayNode records = records();
         addEvent(records, "scenarioSynced").put("scenarioId", scenarioId).put("version", version).put("sha256", sha256);
         commit(records);
@@ -309,8 +325,21 @@ final class AgentCore implements Closeable {
         return corrupt;
     }
 
+    synchronized boolean journalFailed() {
+        return journalFailed;
+    }
+
     synchronized boolean blocked() {
-        return corrupt || blocked;
+        return halted() || blocked;
+    }
+
+    private boolean halted() {
+        return corrupt || journalFailed;
+    }
+
+    /** Makes the next journal write fail. */
+    synchronized void failJournalForTest() throws IOException {
+        journal.close();
     }
 
     synchronized long instructionCursor() {
@@ -363,19 +392,19 @@ final class AgentCore implements Closeable {
     }
 
     synchronized void releaseInputDone() {
-        if (corrupt || !releaseInput) return;
+        if (halted() || !releaseInput) return;
         ArrayNode records = records();
         records.addObject().put("k", "releaseInput").put("pending", false);
         commit(records);
     }
 
     synchronized void compactIfLarge() throws IOException {
-        if (!corrupt && journal.sizeBytes() > Journal.COMPACT_BYTES) compactNow();
+        if (!halted() && journal.sizeBytes() > Journal.COMPACT_BYTES) compactNow();
     }
 
     /** Rewrites the journal as one snapshot line. Skipped while a run is running. */
     synchronized void compactNow() throws IOException {
-        if (corrupt || current != null) return;
+        if (halted() || current != null) return;
         ObjectNode snapshot = Json.MAPPER.createObjectNode().put("k", "snapshot").put("cursor", cursor)
                 .put("nextEventSeq", nextEventSeq).put("blocked", blocked).put("releaseInput", releaseInput);
         if (agentId != null) snapshot.put("agentId", agentId);
@@ -407,6 +436,8 @@ final class AgentCore implements Closeable {
         try {
             journal.append(records);
         } catch (IOException e) {
+            // Memory keeps the last state that is on disk; going on would let the two drift apart.
+            journalFailed = true;
             throw new UncheckedIOException(e);
         }
         for (JsonNode record : records) apply(record);

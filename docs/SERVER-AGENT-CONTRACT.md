@@ -697,6 +697,7 @@ Agent는 실행 상태가 바뀔 때와 단계가 시작하고 끝날 때 보고
 | `SCENARIO_UNAVAILABLE`, `SCENARIO_HASH_MISMATCH` | 지시한 버전을 받지 못했거나 지문이 다르다 |
 | `SCREEN_LOCKED`, `SCENARIO_INVALID`, `MODEL_MISMATCH`, `PC_ROLE_MISMATCH`, `PARAMS_INVALID`, `WORKER_UNAVAILABLE` | 실행 전 검사 탈락(화면 잠김, 실행 워커를 띄울 수 없음 포함) |
 | `PROCESS_NOT_FOUND`, `AMBIGUOUS_WINDOW`, `ELEMENT_NOT_FOUND` | 대상을 정하지 못했다 |
+| `WINDOW_NOT_READABLE` | 창은 목록에 있는데 화면 내용을 읽지 못했다. 창이 없다는 뜻이 아니다 |
 | `WAIT_TIMEOUT`, `CHECK_FAILED`, `STEP_PRECONDITION_FALSE` | 조건이 맞지 않아 조작 없이 멈췄다 |
 | `POSTCONDITION_UNCONFIRMED` | 조작 뒤 확인에 실패했다 |
 | `AGENT_RESTARTED`, `WORKER_RESTARTED` | 실행 중 재시작 |

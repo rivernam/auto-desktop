@@ -145,11 +145,39 @@ class TargetResolverTest {
     @Test
     void windowClosedBetweenListAndSnapshotCountsAsAbsent() {
         processes.add(10, "EqMain.exe");
-        worker.addWindow(10, "Main");
-        worker.failNext("snapshot", "WINDOW_NOT_FOUND");
+        String window = worker.addWindow(10, "Main");
+        worker.onRead(request -> {
+            if (request.get("op").asText().equals("snapshot")) worker.removeWindow(window);
+        });
         TargetResolver.NotResolved gone = fail(target("EqMain.exe", "Main", "Load"));
         assertEquals("WINDOW_NOT_FOUND", gone.code);
         assertTrue(gone.absence);
+    }
+
+    @Test
+    void listedWindowThatCannotBeReadIsNotAbsent() {
+        processes.add(10, "EqMain.exe");
+        worker.addWindow(10, "Main");
+        // The worker also answers WINDOW_NOT_FOUND when a backend fails to read a window that is there.
+        worker.failNext("snapshot", "WINDOW_NOT_FOUND");
+        TargetResolver.NotResolved unreadable = fail(target("EqMain.exe", "Main", "Load"));
+        assertEquals("WINDOW_NOT_READABLE", unreadable.code);
+        assertFalse(unreadable.absence);
+    }
+
+    @Test
+    void windowGoneFromAPartialListIsNotAbsent() {
+        processes.add(10, "EqMain.exe");
+        String window = worker.addWindow(10, "Main");
+        worker.onRead(request -> {
+            if (request.get("op").asText().equals("snapshot")) {
+                worker.removeWindow(window);
+                worker.failListWindowsBackend("TIMEOUT");
+            }
+        });
+        TargetResolver.NotResolved unreadable = fail(target("EqMain.exe", "Main", "Load"));
+        assertEquals("WINDOW_NOT_READABLE", unreadable.code);
+        assertFalse(unreadable.absence);
     }
 
     @Test

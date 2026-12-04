@@ -80,13 +80,18 @@ final class StepRunner {
             core.stepStarted(runId, step.id, index);
             long started = clock.millis();
             Outcome outcome = execute(runId, index, step);
-            core.stepFinished(runId, step.id, index, outcome.outcome, clock.millis() - started,
-                    outcome.code == null ? null : reason(outcome.code, null));
-            if (outcome != Outcome.OK)
-                return finish(runId, outcome.outcome.equals("FAILED") ? RunState.FAILED : RunState.UNKNOWN,
-                        outcome.code, step.id);
+            long elapsed = clock.millis() - started;
+            if (outcome != Outcome.OK) {
+                RunState state = outcome.outcome.equals("FAILED") ? RunState.FAILED : RunState.UNKNOWN;
+                core.stepFinished(runId, step.id, index, outcome.outcome, elapsed, reason(outcome.code, null),
+                        state, reason(outcome.code, step.id));
+                return state;
+            }
+            // The last step and the run end together, in one journal line.
+            boolean last = index == plan.steps.size() - 1;
+            core.stepFinished(runId, step.id, index, "OK", elapsed, null, last ? RunState.SUCCEEDED : null, null);
         }
-        core.finishRun(runId, RunState.SUCCEEDED, null);
+        if (plan.steps.isEmpty()) core.finishRun(runId, RunState.SUCCEEDED, null);
         return RunState.SUCCEEDED;
     }
 

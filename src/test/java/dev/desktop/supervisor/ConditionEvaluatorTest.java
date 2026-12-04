@@ -162,6 +162,16 @@ class ConditionEvaluatorTest {
     }
 
     @Test
+    void unreadableWindowIsNeitherAbsentNorPresent() throws Exception {
+        worker.failNext("snapshot", "WINDOW_NOT_FOUND");
+        assertEquals("WINDOW_NOT_READABLE", assertThrows(ConditionEvaluator.ConditionError.class,
+                () -> check("absent", target("P.exe", "W", "Go"))).code);
+        worker.failNext("snapshot", "WINDOW_NOT_FOUND");
+        assertTrue(evaluator.waitAll(List.of(condition("absent", target("P.exe", "W", "Go"))), 2000));
+        assertEquals(1, sleeps);
+    }
+
+    @Test
     void otherWorkerErrorsEndTheWait() {
         worker.failNext("listWindows", "BACKEND_UNAVAILABLE");
         assertEquals("BACKEND_UNAVAILABLE", assertThrows(ConditionEvaluator.ConditionError.class,

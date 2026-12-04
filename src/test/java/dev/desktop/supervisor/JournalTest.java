@@ -123,6 +123,21 @@ class JournalTest {
     }
 
     @Test
+    void interruptedThreadDoesNotCloseTheJournal() throws Exception {
+        try (Journal journal = Journal.open(file(), Clock.systemUTC(), line -> { })) {
+            Thread.currentThread().interrupt();
+            try {
+                journal.append(records("v1"));
+                assertTrue(Thread.currentThread().isInterrupted());
+            } finally {
+                Thread.interrupted();
+            }
+            journal.append(records("v2"));
+        }
+        assertEquals(List.of("v1", "v2"), replay());
+    }
+
+    @Test
     void appendAfterCloseThrows() throws Exception {
         Journal journal = Journal.open(file(), Clock.systemUTC(), line -> { });
         journal.close();

@@ -200,6 +200,57 @@ class AgentCoreRecoveryTest {
     }
 
     @Test
+    void stepEndAndRunEndAreOneJournalLine() throws Exception {
+        try (AgentCore core = open()) {
+            startOne(core);
+            core.stepStarted("r1", "load", 0);
+            core.dispatched("r1", "load", true);
+            long lines = Files.readAllLines(journal()).size();
+            core.stepFinished("r1", "load", 0, "UNKNOWN", 5, new Reason("WORKER_TIMEOUT", "m", null),
+                    RunState.UNKNOWN, new Reason("WORKER_TIMEOUT", "m", "load"));
+            List<String> after = Files.readAllLines(journal());
+            assertEquals(lines + 1, after.size());
+            assertTrue(after.get(after.size() - 1).contains("stepFinished"));
+            assertTrue(after.get(after.size() - 1).contains("\"state\":\"UNKNOWN\""));
+            assertFalse(core.currentRunId().isPresent());
+        }
+        try (AgentCore core = open()) {
+            List<String> all = events(core);
+            assertEquals("runStateChanged r1 UNKNOWN WORKER_TIMEOUT", all.get(all.size() - 1));
+        }
+    }
+
+    @Test
+    void unexpectedRecordShapeBlocksInsteadOfFailingToStart() throws Exception {
+        try (AgentCore core = open()) {
+            core.onAssignment(ASSIGNED);
+        }
+        Files.write(journal(), "{\"n\":2,\"time\":\"x\",\"records\":[{\"k\":\"run\",\"runId\":\"r\",\"state\":\"NOPE\"}]}\n"
+                .getBytes(StandardCharsets.UTF_8), java.nio.file.StandardOpenOption.APPEND);
+        Files.write(journal(), "{\"n\":3,\"time\":\"x\",\"records\":[]}\n".getBytes(StandardCharsets.UTF_8),
+                java.nio.file.StandardOpenOption.APPEND);
+        try (AgentCore core = open()) {
+            assertTrue(core.corrupt());
+        }
+    }
+
+    @Test
+    void journalWriteFailureStopsTheCore() throws Exception {
+        AgentCore core = open();
+        startOne(core);
+        core.failJournalForTest();
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.UncheckedIOException.class,
+                () -> core.onInstructions(list(run(3, "r3"))));
+        assertTrue(core.blocked());
+        assertEquals(2, core.instructionCursor());
+        core.onInstructions(list(run(3, "r3")));
+        assertEquals(2, core.instructionCursor());
+        // An action must never be handed over when its hand-over cannot be recorded.
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> core.dispatched("r1", "load", false));
+    }
+
+    @Test
     void restartWorkerRequestDoesNotSurviveARestart() throws Exception {
         try (AgentCore core = open()) {
             core.onInstructions(list(instr(1, "restartWorker")));

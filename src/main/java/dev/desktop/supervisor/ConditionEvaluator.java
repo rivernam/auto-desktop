@@ -8,7 +8,8 @@ import java.util.Set;
 final class ConditionEvaluator {
     static final long POLL_MS = 250;
     /** Errors that can pass by themselves; while waiting they mean "not yet". */
-    private static final Set<String> TRANSIENT = Set.of("TIMEOUT", "TARGET_NOT_RESPONDING", "STALE_REFERENCE");
+    private static final Set<String> TRANSIENT = Set.of("TIMEOUT", "TARGET_NOT_RESPONDING", "STALE_REFERENCE",
+            "WINDOW_NOT_READABLE");
 
     enum Verdict { TRUE, FALSE }
 
