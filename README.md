@@ -114,6 +114,7 @@ Ubuntu 22.04 X11에서 Java와 C++ 에이전트를 `--backend x11`로 실행할 
 - [소유 모달·부분 스냅샷·AWT Invoke 결함의 원인, 개선과 남은 Provider 제약](docs/UIA-AGENT-DEFECTS.md)
 - [Java Access Bridge Adapter: Swing·AWT 탐색과 조작, 참조 수명, 검증 결과](docs/JAVA-ACCESS-BRIDGE.md)
 - [Multi-Backend: UIA와 JAB를 한 Agent에서, 장애 격리, 성능과 구조 평가](docs/MULTI-BACKEND.md)
+- [서버–Agent 계약: 등록, 대기 요청, 지시, 실행 상태, 시나리오 형식](docs/SERVER-AGENT-CONTRACT.md)
 
 ## Windows 실기기 및 레거시 검증
 

@@ -52,7 +52,7 @@ Java와 C++는 각각 Core와 플랫폼 어댑터를 소유한다. 공통 NDJSON
 | 1d | 물리 입력(SendInput). 좌표·요소 bounds 기반 마우스와 키보드, 입력 전 창·PID·권한·전경·사용자 입력 검증, 실패 시 해제 (Java/JNA와 C++) | 단위·거부 경로 시험과 기존 접근성 회귀 유지. Interactive 시험(`tools/Test-PhysicalInput.ps1 -Interactive`)으로 실제 앱 상태 변화와 해제 확인. 2026-11-26 기준 Interactive 시험은 미실행 |
 | 2 | XP SP3/x86과 XP Embedded 이미지에서 실행 가능한 JVM·Win32 헬퍼 조합 조사. MSAA의 IAccessible, accDoDefaultAction, 속성 조회 구현. UIA 설치본별 탐지 | 현대 Windows와 동일 JSON 계약 테스트, 구형 컨트롤의 지원·미지원 패턴, 실제 x86/x64 조합 및 리소스 회수 결과 |
 | 3 | Ubuntu 22.04 X11에서 EWMH, AT-SPI2 조회·기본 동작, XTest 및 XGetImage PoC. EditableText, CentOS 5의 AT-SPI1/CORBA와 CentOS 6/7·RHEL의 접근성 버스는 후속 검토 | 각 이미지와 데스크톱에서 직접 수행한 트리·동작 테스트. X11의 XTest·캡처와 Wayland RemoteDesktop/ScreenCast 포털의 동의·권한 결과를 각각 기록 |
-| 4 | 명령 큐·작업 상태·heartbeat, 지속적인 중복 방지, 재접속, 세션별 워커 감독, 인증된 로컬 IPC와 원격 명령 계약 | 지연·충돌·재시작 시 상태 보존 및 미확인 변경의 중복 실행 방지 시험. 중앙 서버 구현은 별도 범위 |
+| 4 | 명령 큐·작업 상태·heartbeat, 지속적인 중복 방지, 재접속, 세션별 워커 감독, 인증된 로컬 IPC와 원격 명령 계약. 서버와의 계약은 [서버–Agent 계약](SERVER-AGENT-CONTRACT.md)에 정의했다 | 지연·충돌·재시작 시 상태 보존 및 미확인 변경의 중복 실행 방지 시험. 중앙 서버 구현은 별도 범위 |
 | 5 | OS·CPU별 패키징, 로그인 시 자동 시작, 서명한 업데이트·롤백, 진단 로그 수집과 장시간 부하 시험 | 승인된 환경에서 CPU·RSS·핸들 추이, 업그레이드/롤백, 세션 잠금·해제·재연결 결과 기록 |
 
 추후 공통 API 후보에는 `getWindow`, `toggle`, `waitFor`가 포함된다. 현재 `select`는 MSAA의 `SELFLAG_TAKESELECTION`에 한정한다. 물리 입력(SendInput)은 별도 명령 영역으로 구현했다. 포인터·키보드·창 활성화마다 `--allow-action` 허용과 capability의 `input` 행이 따로 있고, Java는 `InputDriver`·`WindowsInputDriver`, C++은 `InputDriver`·`windows/input_driver.cpp`가 같은 계약을 따른다. 접근성 호출 실패로 물리 입력을 발생시키는 경로는 없다. 화면 캡처는 별도 드라이버에서 화면 픽셀을 얻는다. [물리 입력](PHYSICAL-INPUT.md) · [화면 캡처](SCREEN-CAPTURE.md) 실제 설비 조작을 도입할 때는 공정별 사전 조건, 조작 후 독립적인 상태 확인 및 승인된 환경에서의 시험이 필요하다.
