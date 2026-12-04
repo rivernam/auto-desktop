@@ -1,7 +1,7 @@
 # Agent 실행 계층 설계
 
 작성일: 2026-12-04
-상태: 검토 대기
+상태: 승인됨. B1(핵심) 구현 완료, B2·B3 남음
 선행 문서: [서버–Agent 계약](../../SERVER-AGENT-CONTRACT.md), [계약 설계](2026-12-03-server-agent-contract-design.md)
 
 ## 1. 의도
@@ -131,6 +131,10 @@
 | `identity` | 이 기록이 어느 `agentId`의 것인지. 등록 직후에 적는다 |
 | `identityReset` | 토큰이 폐기됐다. 커서를 0으로, `eventSeq`를 1로 되돌리고 보고 대기열을 비운다. 받은 `runId`는 유지한다 |
 | `dispatched` | 어떤 실행의 어떤 단계에서 조작을 워커에 넘겼다(9.3) |
+| `stop` | 실행 중인 실행에 멈춤 요청이 걸렸다. `code`가 서버의 요청(`STOP_REQUESTED`)과 현장 중지(`LOCAL_STOP_REQUESTED`)를 구분한다 |
+| `flag` | 시나리오 동기화나 워커 재시작 요청을 받았다. 재시작한 뒤에는 효력이 없다 |
+| `releaseInput` | 다음에 띄우는 워커가 눌린 키와 버튼을 떼야 하는지(8.5) |
+| `snapshot` | 정리(5.4) 때 쓰는 전체 상태 한 줄 |
 
 - 지시 하나를 처리해 생기는 변화(커서, 실행 상태, 보고)는 한 줄에 함께 적는다. 그래서 "지시는 기록됐는데 보고는 없는" 중간 상태가 디스크에 생기지 않는다.
 - `n`은 1부터 1씩 증가한다. 건너뛴 번호가 있으면 손상으로 본다.
@@ -330,11 +334,29 @@
 | 워커의 응답 | 단계 결과 |
 |---|---|
 | 성공 | `post`로 진행 |
+| 응답에 `inputSent: true`가 있음 | `UNKNOWN`(아래 코드보다 우선) |
 | `PERMISSION_DENIED`, `PATTERN_UNSUPPORTED`, `PRECONDITION_FAILED`, `STALE_REFERENCE`, `INVALID_REQUEST`, `DUPLICATE_COMMAND`, `UNKNOWN_OPERATION`, `SESSION_LIMIT` | `FAILED` |
 | 물리 입력 거부 코드(`INPUT_UNAVAILABLE`, `INPUT_DESKTOP_UNAVAILABLE`, `INTEGRITY_MISMATCH`, `FOREGROUND_MISMATCH`, `WINDOW_OBSCURED`, `USER_INPUT_CONFLICT`, `BOUNDS_UNVERIFIED`, `INPUT_BLOCKED`)이고 `inputSent: false` | `FAILED` |
 | 그 밖의 모든 오류(`INTERNAL_ERROR`는 `inputSent` 값과 무관하게 여기), 기한 초과, 워커 종료 | `UNKNOWN` |
 
-`FAILED` 목록의 각 코드가 실제로 "조작을 보내기 전"에만 나오는지는 B1에서 워커 코드를 한 줄씩 대조해 확인한다. 확인하지 못한 코드는 목록에서 빼고 `UNKNOWN`으로 둔다. 계약의 목록은 그 결과로 확정한다.
+위 표는 B1에서 Java 워커의 오류 발생 위치를 모두 대조해 확정했다.
+
+| 코드 | 발생 위치(대표) | 판정 |
+|---|---|---|
+| `PERMISSION_DENIED` | `ActionDispatcher.java:44,62`, `Agent.java:284,296,325` | 조작 전 |
+| `PATTERN_UNSUPPORTED` | `ActionDispatcher.java:48`, `JnaUiaSession.java:537`, `MsaaSession.java:869`, `JabSession.java:566` | 조작 전 |
+| `PRECONDITION_FAILED` | `ActionDispatcher.java:46`, `Agent.java:327,330`, `WindowsInputDriver.java:738` | 접근성 동작은 조작 전. 물리 클릭은 포인터 이동 뒤에도 나올 수 있고 그때는 `inputSent: true`다 |
+| `STALE_REFERENCE` | `DesktopSnapshot.java:252`, `JnaUiaSession.java:481-493`, `MsaaSession.java:851` | 조작 전 |
+| `INVALID_REQUEST` | `Agent.java:688`, `ActionDispatcher.java:52`, `InputRequest.java:244` | 조작 전 |
+| `DUPLICATE_COMMAND`, `SESSION_LIMIT` | `ActionDispatcher.java:32,38,56` | 조작 전 |
+| `UNKNOWN_OPERATION` | `Agent.java:217` | 조작 전 |
+| 물리 입력 거부 코드 | `WindowsInputDriver.java`, `LinuxInputDriver.java` | `inputSent`가 보낸 입력 수를 정확히 반영한다 |
+| `INTERNAL_ERROR` | `Agent.java:229` | `inputSent: false`가 고정값이라 믿을 수 없다. 항상 `UNKNOWN` |
+
+- 그래서 `inputSent: true`는 코드보다 우선한다. 있으면 `UNKNOWN`이다.
+- 네이티브 조작 호출 뒤의 예외는 워커가 `ACTION_OUTCOME_UNKNOWN`이나 `TIMEOUT`으로 바꾼다. 위 코드로 바뀌는 경로는 없다.
+- Windows의 창 활성화는 요청을 보낸 뒤에 `FOREGROUND_MISMATCH`를 낸다. 창이 나중에 앞으로 올 수 있으나 클릭은 보내지 않았으므로 단계는 `FAILED`다.
+- 워커는 조작을 거부할 때도 자신이 누르고 있던 키와 버튼의 해제는 보낸다. 해제는 설비 조작이 아니므로 `FAILED` 판정에 영향이 없다.
 
 **화면 잠금.** 물리 클릭은 잠긴 화면에서 워커가 입력을 보내지 않고 거부한다(`INPUT_DESKTOP_UNAVAILABLE`, `inputSent: false`). 접근성 동작은 잠긴 화면에서도 동작할 수 있으므로, 실행 전 검사(7.2)의 첫 순서로 잠금을 확인해 `SCREEN_LOCKED`로 끝낸다. 잠금 확인은 Windows에서 입력 데스크톱을 열어 보는 호출 하나다(기존 JNA 사용). Linux에서는 항상 "잠기지 않음"이다. 실행 도중에 잠기는 경우는 단계별 결과 판정에 맡긴다.
 
@@ -420,7 +442,7 @@ Windows 작업 스케줄러에 "사용자 로그온 시 실행" 작업으로 등
 - 잠금 상태는 만들지 않는다. 중지 뒤에 서버가 새로 보낸 실행은 평소처럼 실행한다. 다시 지시할지는 서버가 보고를 보고 정한다.
 - 버튼을 누르면 띠의 글이 "중지하는 중입니다. 현재 단계를 마치고 멈춥니다"로 바뀌고 버튼은 비활성이 된다.
 - 띠는 포커스를 가져가지 않지만 버튼 클릭은 받는다. 물리 클릭이 진행 중일 때 사람이 버튼을 누르면 워커가 사람의 입력을 감지해 그 클릭을 중단한다(`USER_INPUT_CONFLICT`). 이때 단계 결과는 9.4의 규칙을 따른다.
-- 중지 요청은 서버의 지시와 같은 방식으로 기록 파일에 적는다(`k: "localStop"`). 기록한 뒤에 효력이 생긴다.
+- 중지 요청은 서버의 지시와 같은 방식으로 기록 파일에 적는다(`k: "stop"`). 기록한 뒤에 효력이 생긴다.
 - `showRunBanner=false`면 현장 중지도 없다.
 
 ## 12. 계약에 반영할 변경

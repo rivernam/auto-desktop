@@ -672,7 +672,13 @@ Agent는 실행 상태가 바뀔 때와 단계가 시작하고 끝날 때 보고
 | 조작은 정상 반환했으나 `post` 미확인 | `UNKNOWN` | `UNKNOWN` |
 | 그 밖의 정상 종료 | `OK` | 다음 단계로 |
 
-실행 워커가 조작을 보내기 전에 거부한 것으로 보는 오류는 다음뿐이다. `PERMISSION_DENIED`, `PATTERN_UNSUPPORTED`, `PRECONDITION_FAILED`, `STALE_REFERENCE`, `INVALID_REQUEST`, `DUPLICATE_COMMAND`, 그리고 물리 입력 오류 가운데 응답에 `inputSent: false`가 있는 것. 이 목록에 없는 오류 코드는 새로 생긴 것을 포함해 모두 `UNKNOWN`으로 처리한다. 이 목록은 실행 계층을 구현할 때 실행 워커의 오류 코드 전체와 대조해 확정한다.
+실행 워커가 조작을 보내기 전에 거부한 것으로 보는 오류는 다음뿐이다.
+
+- 응답에 `inputSent: true`가 있으면 코드와 무관하게 `UNKNOWN`이다. 물리 클릭은 포인터를 옮긴 뒤에 거부될 수 있다.
+- `PERMISSION_DENIED`, `PATTERN_UNSUPPORTED`, `PRECONDITION_FAILED`, `STALE_REFERENCE`, `INVALID_REQUEST`, `DUPLICATE_COMMAND`, `UNKNOWN_OPERATION`, `SESSION_LIMIT`.
+- 물리 입력 거부 코드(`INPUT_UNAVAILABLE`, `INPUT_DESKTOP_UNAVAILABLE`, `INTEGRITY_MISMATCH`, `FOREGROUND_MISMATCH`, `WINDOW_OBSCURED`, `USER_INPUT_CONFLICT`, `BOUNDS_UNVERIFIED`, `INPUT_BLOCKED`) 가운데 응답에 `inputSent: false`가 있는 것.
+
+이 목록에 없는 오류 코드는 새로 생긴 것을 포함해 모두 `UNKNOWN`으로 처리한다. `INTERNAL_ERROR`는 `inputSent` 값과 무관하게 `UNKNOWN`이다. 이 목록은 Java 실행 워커의 오류 발생 위치 전체와 대조해 확정했다. `pointer` 클릭 전의 창 활성화가 실패하면 클릭을 보내지 않으므로 코드와 무관하게 `FAILED`다.
 
 ### 의미 검사
 
