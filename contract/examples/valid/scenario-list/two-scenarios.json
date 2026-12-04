@@ -1,0 +1,14 @@
+{
+  "scenarios": [
+    {
+      "scenarioId": "recipe-load",
+      "version": 3,
+      "sha256": "d81381335874be1a9f2a931cf20f7fcf56f2faa38d70da55730775586facbf19"
+    },
+    {
+      "scenarioId": "lot-entry",
+      "version": 12,
+      "sha256": "b445cb1aabb7cbb4542f79cbc37b4068f0e66ad44576cdacc8b36990d5028cd2"
+    }
+  ]
+}

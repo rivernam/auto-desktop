@@ -1,0 +1,11 @@
+{
+  "events": [
+    {
+      "eventSeq": 105,
+      "time": "2026-12-03T14:14:09+09:00",
+      "type": "runStateChanged",
+      "runId": "run-20261203-0007",
+      "state": "SUCCEEDED"
+    }
+  ]
+}

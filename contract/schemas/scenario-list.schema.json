@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://auto-desktop.invalid/contract/scenario-list.schema.json",
+  "title": "GET /agents/{agentId}/scenarios",
+  "type": "object",
+  "required": [
+    "scenarios"
+  ],
+  "properties": {
+    "scenarios": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "required": [
+          "scenarioId",
+          "version",
+          "sha256"
+        ],
+        "properties": {
+          "scenarioId": {
+            "$ref": "common.schema.json#/$defs/scenarioId"
+          },
+          "version": {
+            "$ref": "common.schema.json#/$defs/scenarioVersion"
+          },
+          "sha256": {
+            "$ref": "common.schema.json#/$defs/sha256"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

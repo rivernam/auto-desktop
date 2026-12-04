@@ -19,3 +19,17 @@
 | `scenario/click-without-element.json` | `$.steps[1].target` | `required` | 조작 대상은 요소가 필수다 |
 | `scenario/placeholder-in-process.json` | `$.steps[1].target.process` | `pattern` | 프로세스 이름에는 치환 자리를 쓸 수 없다 |
 | `scenario/wait-with-coordinates.json` | `$.steps[2]` | `additionalProperties` | 단계에 정의되지 않은 필드(좌표)가 있다 |
+| `instruction/unknown-type.json` | `$.type` | `enum` | 정의되지 않은 지시 종류 |
+| `instruction/run-without-sha.json` | `$` | `required` | `runScenario`는 `sha256`이 필수다 |
+| `instruction/run-uppercase-sha.json` | `$.sha256` | `pattern` | 지문은 소문자 16진수다 |
+| `instruction/seq-as-string.json` | `$.seq` | `type` | `seq`는 정수다 |
+| `instruction/stop-with-extra-field.json` | `$` | `additionalProperties` | `stopRun`에 정의되지 않은 필드가 있다 |
+| `register.request/short-key.json` | `$.enrollmentKey` | `minLength` | 등록 키는 16자 이상이다 |
+| `register.request/bad-mac.json` | `$.machine.macAddresses[0]` | `pattern` | MAC은 대문자 16진수 두 자리를 `-`로 잇는다 |
+| `poll.request/wait-too-long.json` | `$.waitSeconds` | `maximum` | 대기는 60초 이하다 |
+| `poll.request/missing-current-run.json` | `$` | `required` | `currentRunId`는 필수다(null 가능) |
+| `poll.response/assignment-without-pc-role.json` | `$.assignment` | `required` | 지정 정보는 `pcRole`이 필수다 |
+| `events.request/step-finished-without-outcome.json` | `$.events[0]` | `required` | `stepFinished`는 `outcome`이 필수다 |
+| `events.request/unknown-run-state.json` | `$.events[0].state` | `enum` | 정의되지 않은 실행 상태 |
+| `events.request/local-time.json` | `$.events[0].time` | `pattern` | 시각은 UTC(`Z`)다 |
+| `scenario-list/version-zero.json` | `$.scenarios[0].version` | `minimum` | 버전은 1 이상이다 |

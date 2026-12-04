@@ -1,0 +1,26 @@
+{
+  "events": [
+    {
+      "eventSeq": 7,
+      "time": "2026-12-03T05:14:07Z",
+      "type": "instructionRejected",
+      "seq": 46,
+      "code": "UNSUPPORTED_INSTRUCTION",
+      "message": "This agent does not support updateAgent."
+    },
+    {
+      "eventSeq": 8,
+      "time": "2026-12-03T05:14:07Z",
+      "type": "scenarioSynced",
+      "scenarioId": "alarm-ack",
+      "version": 1,
+      "sha256": "f0ba0c4666cc87be47fe36e428fa62bf990947772543d8ca638298aa19c1d7cf"
+    },
+    {
+      "eventSeq": 9,
+      "time": "2026-12-03T05:14:07Z",
+      "type": "workerRestarted",
+      "cause": "INSTRUCTION"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "seq": 41,
+  "type": "runScenario",
+  "issuedAt": "2026-12-03T05:14:07Z",
+  "runId": "run-20261203-0007",
+  "scenarioId": "recipe-load",
+  "version": 3,
+  "params": {
+    "recipe": "RCP-A12"
+  }
+}

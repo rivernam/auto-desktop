@@ -1,0 +1,13 @@
+{
+  "events": [
+    {
+      "eventSeq": 104,
+      "time": "2026-12-03T05:14:07.502Z",
+      "type": "stepFinished",
+      "runId": "run-20261203-0007",
+      "stepId": "ready",
+      "index": 0,
+      "elapsedMs": 121
+    }
+  ]
+}

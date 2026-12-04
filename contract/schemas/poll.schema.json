@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://auto-desktop.invalid/contract/poll.schema.json",
+  "title": "POST /agents/{agentId}/poll",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": [
+        "machine",
+        "agentVersion",
+        "state",
+        "worker",
+        "currentRunId",
+        "queuedRunIds",
+        "instructionCursor"
+      ],
+      "properties": {
+        "machine": {
+          "$ref": "common.schema.json#/$defs/machine"
+        },
+        "agentVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "state": {
+          "enum": [
+            "IDLE",
+            "RUNNING",
+            "BLOCKED"
+          ]
+        },
+        "worker": {
+          "enum": [
+            "UP",
+            "DOWN",
+            "RESTARTING"
+          ]
+        },
+        "currentRunId": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "common.schema.json#/$defs/runId"
+            }
+          ]
+        },
+        "queuedRunIds": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "common.schema.json#/$defs/runId"
+          }
+        },
+        "instructionCursor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "waitSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60
+        }
+      },
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "required": [
+        "assignment",
+        "instructions",
+        "serverTime"
+      ],
+      "properties": {
+        "assignment": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "equipmentId",
+            "equipmentModel",
+            "pcRole"
+          ],
+          "properties": {
+            "equipmentId": {
+              "$ref": "common.schema.json#/$defs/equipmentId"
+            },
+            "equipmentModel": {
+              "$ref": "common.schema.json#/$defs/equipmentModel"
+            },
+            "pcRole": {
+              "$ref": "common.schema.json#/$defs/pcRole"
+            }
+          },
+          "additionalProperties": false
+        },
+        "instructions": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "instruction.schema.json"
+          }
+        },
+        "serverTime": {
+          "$ref": "common.schema.json#/$defs/utcTime"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

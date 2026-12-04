@@ -1,0 +1,11 @@
+{
+  "ackedEventSeq": 104,
+  "instructions": [
+    {
+      "seq": 42,
+      "type": "stopRun",
+      "issuedAt": "2026-12-03T05:14:20Z",
+      "runId": "run-20261203-0007"
+    }
+  ]
+}

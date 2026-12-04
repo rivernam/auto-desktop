@@ -1,0 +1,9 @@
+{
+  "seq": 46,
+  "type": "updateAgent",
+  "issuedAt": "2026-12-03T05:14:07Z",
+  "version": "1.4.0",
+  "url": "https://ops.example.invalid/agent/1.4.0/desktop-agent.zip",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "signature": "MEUCIQDexampleSignature"
+}

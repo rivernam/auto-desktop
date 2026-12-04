@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://auto-desktop.invalid/contract/events.schema.json",
+  "title": "POST /agents/{agentId}/events",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": [
+        "events"
+      ],
+      "properties": {
+        "events": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "required": [
+        "ackedEventSeq",
+        "instructions"
+      ],
+      "properties": {
+        "ackedEventSeq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "instructions": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "instruction.schema.json"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "eventSeq",
+        "time",
+        "type"
+      ],
+      "properties": {
+        "eventSeq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "time": {
+          "$ref": "common.schema.json#/$defs/utcTime"
+        },
+        "type": {
+          "enum": [
+            "runStateChanged",
+            "stepStarted",
+            "stepFinished",
+            "instructionRejected",
+            "scenarioSynced",
+            "workerRestarted"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "runStateChanged"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "runId",
+              "state"
+            ],
+            "properties": {
+              "eventSeq": true,
+              "time": true,
+              "type": true,
+              "runId": {
+                "$ref": "common.schema.json#/$defs/runId"
+              },
+              "state": {
+                "enum": [
+                  "QUEUED",
+                  "RUNNING",
+                  "SUCCEEDED",
+                  "FAILED",
+                  "STOPPED",
+                  "UNKNOWN",
+                  "CANCELED",
+                  "REJECTED"
+                ]
+              },
+              "reason": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "$ref": "common.schema.json#/$defs/code"
+                  },
+                  "message": {
+                    "$ref": "common.schema.json#/$defs/message"
+                  },
+                  "stepId": {
+                    "$ref": "common.schema.json#/$defs/stepId"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "stepStarted"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "runId",
+              "stepId",
+              "index"
+            ],
+            "properties": {
+              "eventSeq": true,
+              "time": true,
+              "type": true,
+              "runId": {
+                "$ref": "common.schema.json#/$defs/runId"
+              },
+              "stepId": {
+                "$ref": "common.schema.json#/$defs/stepId"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "stepFinished"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "runId",
+              "stepId",
+              "index",
+              "outcome",
+              "elapsedMs"
+            ],
+            "properties": {
+              "eventSeq": true,
+              "time": true,
+              "type": true,
+              "runId": {
+                "$ref": "common.schema.json#/$defs/runId"
+              },
+              "stepId": {
+                "$ref": "common.schema.json#/$defs/stepId"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outcome": {
+                "enum": [
+                  "OK",
+                  "FAILED",
+                  "UNKNOWN"
+                ]
+              },
+              "elapsedMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "error": {
+                "$ref": "common.schema.json#/$defs/error"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "instructionRejected"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "seq",
+              "code",
+              "message"
+            ],
+            "properties": {
+              "eventSeq": true,
+              "time": true,
+              "type": true,
+              "seq": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "code": {
+                "$ref": "common.schema.json#/$defs/code"
+              },
+              "message": {
+                "$ref": "common.schema.json#/$defs/message"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "scenarioSynced"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "scenarioId",
+              "version",
+              "sha256"
+            ],
+            "properties": {
+              "eventSeq": true,
+              "time": true,
+              "type": true,
+              "scenarioId": {
+                "$ref": "common.schema.json#/$defs/scenarioId"
+              },
+              "version": {
+                "$ref": "common.schema.json#/$defs/scenarioVersion"
+              },
+              "sha256": {
+                "$ref": "common.schema.json#/$defs/sha256"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "workerRestarted"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "cause"
+            ],
+            "properties": {
+              "eventSeq": true,
+              "time": true,
+              "type": true,
+              "cause": {
+                "enum": [
+                  "INSTRUCTION",
+                  "CRASH",
+                  "UNRESPONSIVE"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  }
+}

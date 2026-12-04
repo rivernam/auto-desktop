@@ -1,0 +1,18 @@
+{
+  "enrollmentKey": "enroll-2026-fab1-3f9c2d7a",
+  "machine": {
+    "machineGuid": "b2d47c13-58aa-4e0f-8c61-90e5a3f7d214",
+    "macAddresses": [
+      "00-1B-44-11-3A-C9",
+      "00-1B-44-11-3A-CA"
+    ],
+    "ipAddresses": [
+      "192.168.0.2",
+      "169.254.10.2"
+    ],
+    "hostname": "WIN-EQ",
+    "os": "Windows 7 Professional SP1 x86"
+  },
+  "agentVersion": "1.3.0",
+  "claimedEquipmentId": "CVD-03"
+}

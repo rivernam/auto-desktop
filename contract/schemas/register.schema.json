@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://auto-desktop.invalid/contract/register.schema.json",
+  "title": "POST /agents/register",
+  "$defs": {
+    "request": {
+      "type": "object",
+      "required": [
+        "enrollmentKey",
+        "machine",
+        "agentVersion"
+      ],
+      "properties": {
+        "enrollmentKey": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 256
+        },
+        "machine": {
+          "$ref": "common.schema.json#/$defs/machine",
+          "required": [
+            "os"
+          ]
+        },
+        "agentVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "claimedEquipmentId": {
+          "$ref": "common.schema.json#/$defs/equipmentId"
+        }
+      },
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "required": [
+        "agentId",
+        "token"
+      ],
+      "properties": {
+        "agentId": {
+          "$ref": "common.schema.json#/$defs/agentId"
+        },
+        "token": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 512
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

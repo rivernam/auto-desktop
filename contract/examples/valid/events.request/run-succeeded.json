@@ -1,0 +1,43 @@
+{
+  "events": [
+    {
+      "eventSeq": 101,
+      "time": "2026-12-03T05:14:07.210Z",
+      "type": "runStateChanged",
+      "runId": "run-20261203-0007",
+      "state": "QUEUED"
+    },
+    {
+      "eventSeq": 102,
+      "time": "2026-12-03T05:14:07.380Z",
+      "type": "runStateChanged",
+      "runId": "run-20261203-0007",
+      "state": "RUNNING"
+    },
+    {
+      "eventSeq": 103,
+      "time": "2026-12-03T05:14:07.381Z",
+      "type": "stepStarted",
+      "runId": "run-20261203-0007",
+      "stepId": "ready",
+      "index": 0
+    },
+    {
+      "eventSeq": 104,
+      "time": "2026-12-03T05:14:07.502Z",
+      "type": "stepFinished",
+      "runId": "run-20261203-0007",
+      "stepId": "ready",
+      "index": 0,
+      "outcome": "OK",
+      "elapsedMs": 121
+    },
+    {
+      "eventSeq": 105,
+      "time": "2026-12-03T05:14:09.940Z",
+      "type": "runStateChanged",
+      "runId": "run-20261203-0007",
+      "state": "SUCCEEDED"
+    }
+  ]
+}

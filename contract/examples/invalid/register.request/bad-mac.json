@@ -1,0 +1,15 @@
+{
+  "enrollmentKey": "enroll-2026-fab1-3f9c2d7a",
+  "machine": {
+    "machineGuid": "6f1c2a9e-0b7d-4c55-9a3e-2d8f4b1c7e90",
+    "macAddresses": [
+      "00:1b:44:11:3a:b7"
+    ],
+    "ipAddresses": [
+      "10.20.30.41"
+    ],
+    "hostname": "WIN-EQ",
+    "os": "Windows 10 Pro 22H2 x64"
+  },
+  "agentVersion": "1.3.0"
+}

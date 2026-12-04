@@ -1,0 +1,30 @@
+{
+  "events": [
+    {
+      "eventSeq": 131,
+      "time": "2026-12-03T06:02:31.004Z",
+      "type": "stepFinished",
+      "runId": "run-20261203-0011",
+      "stepId": "load",
+      "index": 4,
+      "outcome": "UNKNOWN",
+      "elapsedMs": 15230,
+      "error": {
+        "code": "POSTCONDITION_UNCONFIRMED",
+        "message": "The post conditions were not confirmed within the time limit."
+      }
+    },
+    {
+      "eventSeq": 132,
+      "time": "2026-12-03T06:02:31.006Z",
+      "type": "runStateChanged",
+      "runId": "run-20261203-0011",
+      "state": "UNKNOWN",
+      "reason": {
+        "code": "POSTCONDITION_UNCONFIRMED",
+        "message": "The post conditions were not confirmed within the time limit.",
+        "stepId": "load"
+      }
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://auto-desktop.invalid/contract/instruction.schema.json",
+  "title": "One instruction from the server to an agent",
+  "type": "object",
+  "required": [
+    "seq",
+    "issuedAt",
+    "type"
+  ],
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "issuedAt": {
+      "$ref": "common.schema.json#/$defs/utcTime"
+    },
+    "type": {
+      "enum": [
+        "runScenario",
+        "stopRun",
+        "cancelRun",
+        "syncScenarios",
+        "restartWorker",
+        "updateAgent"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "runScenario"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "runId",
+          "scenarioId",
+          "version",
+          "sha256",
+          "params"
+        ],
+        "properties": {
+          "seq": true,
+          "issuedAt": true,
+          "type": true,
+          "runId": {
+            "$ref": "common.schema.json#/$defs/runId"
+          },
+          "scenarioId": {
+            "$ref": "common.schema.json#/$defs/scenarioId"
+          },
+          "version": {
+            "$ref": "common.schema.json#/$defs/scenarioVersion"
+          },
+          "sha256": {
+            "$ref": "common.schema.json#/$defs/sha256"
+          },
+          "params": {
+            "type": "object",
+            "maxProperties": 32,
+            "propertyNames": {
+              "$ref": "common.schema.json#/$defs/paramName"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "stopRun"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "runId"
+        ],
+        "properties": {
+          "seq": true,
+          "issuedAt": true,
+          "type": true,
+          "runId": {
+            "$ref": "common.schema.json#/$defs/runId"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "cancelRun"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "runId"
+        ],
+        "properties": {
+          "seq": true,
+          "issuedAt": true,
+          "type": true,
+          "runId": {
+            "$ref": "common.schema.json#/$defs/runId"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "syncScenarios"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [],
+        "properties": {
+          "seq": true,
+          "issuedAt": true,
+          "type": true
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "restartWorker"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [],
+        "properties": {
+          "seq": true,
+          "issuedAt": true,
+          "type": true
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "updateAgent"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "version",
+          "url",
+          "sha256",
+          "signature"
+        ],
+        "properties": {
+          "seq": true,
+          "issuedAt": true,
+          "type": true,
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "sha256": {
+            "$ref": "common.schema.json#/$defs/sha256"
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}
