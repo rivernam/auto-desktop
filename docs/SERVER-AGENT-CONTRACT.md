@@ -153,7 +153,7 @@ Agent는 대기 요청을 항상 하나 걸어 둔다. 이 요청이 하트비�
 | `machine` | `machineGuid`, `macAddresses`, `ipAddresses`, `hostname` |
 | `agentVersion` | 감독 프로세스 버전 |
 | `state` | `IDLE`, `RUNNING`, `BLOCKED`(`MACHINE_MISMATCH` 등으로 실행 불가) 중 하나 |
-| `worker` | 실행 워커 상태. `UP`, `DOWN`, `RESTARTING` |
+| `worker` | 실행 워커 상태. `UP`, `DOWN`(띄우려 했으나 실패), `RESTARTING`, `STOPPED`(쓸 일이 없어 내려 둠. 다음 실행 때 띄운다) |
 | `currentRunId` | 실행 중인 실행. 없으면 null |
 | `queuedRunIds` | 대기 중인 실행의 순서 목록. 최대 64개 |
 | `instructionCursor` | 디스크에 기록을 마친 지시의 가장 큰 연속 일련번호. 받은 지시가 없으면 0 |
@@ -214,7 +214,7 @@ Agent는 대기 요청을 항상 하나 걸어 둔다. 이 요청이 하트비�
 |---|---|---|
 | `runScenario` | `runId`, `scenarioId`, `version`, `sha256`, `params`(이름→문자열. 값이 없으면 `{}`) | 큐 끝에 넣는다 |
 | `stopRun` | `runId` | 실행 중이면 현재 단계가 끝난 뒤 멈춘다. 대기 중이면 `cancelRun`과 같다. 이미 끝났으면 무시한다 |
-| `cancelRun` | `runId` | 대기 중이면 `CANCELED`로 끝낸다. 실행 중이거나 끝났으면 무시한다 |
+| `cancelRun` | `runId` | 대기 중이면 `CANCELED`(`CANCEL_REQUESTED`)로 끝낸다. 실행 중이거나 끝났으면 무시한다 |
 | `syncScenarios` | 없음 | 시나리오 목록을 다시 받아 보관함을 맞춘다 |
 | `restartWorker` | 없음 | 실행 워커를 종료하고 다시 띄운다 |
 | `updateAgent` | `version`, `url`, `sha256`, `signature` | 형식만 예약했다. 이 버전의 Agent는 `UNSUPPORTED_INSTRUCTION`으로 거부한다 |
@@ -230,6 +230,7 @@ Agent는 대기 요청을 항상 하나 걸어 둔다. 이 요청이 하트비�
 | `AGENT_BLOCKED` | `BLOCKED` 상태에서 `runScenario`를 받음. 대기 실행을 취소하는 사유로도 쓴다 |
 | `QUEUE_FULL` | 큐가 64개로 가득 참 |
 | `DUPLICATE_RUN` | 이미 받은 `runId` |
+| `INVALID_INSTRUCTION` | 아는 종류의 지시인데 필드가 형식에 맞지 않음. `runScenario`이고 `runId`를 읽을 수 있으면 그 실행의 `REJECTED`도 함께 보고한다 |
 
 `runScenario`가 큐에 들어가지 못하면 `REJECTED` 상태의 `runStateChanged`와 `instructionRejected`를 함께 보낸다. `DUPLICATE_RUN`만 예외로 `instructionRejected`만 보낸다.
 
@@ -316,7 +317,7 @@ Agent는 실행 상태가 바뀔 때와 단계가 시작하고 끝날 때 보고
 | `stepFinished` | `runId`, `stepId`, `index`, `outcome`(`OK`, `FAILED`, `UNKNOWN`), `elapsedMs`, 선택 `error`(`code`, `message`) | 단계 종료 |
 | `instructionRejected` | `seq`, `code`, `message` | 지시를 수행할 수 없을 때 |
 | `scenarioSynced` | `scenarioId`, `version`, `sha256` | 보관함에 시나리오를 받아 저장했을 때 |
-| `workerRestarted` | `cause`(`INSTRUCTION`, `CRASH`, `UNRESPONSIVE`) | 실행 워커를 다시 띄웠을 때 |
+| `workerRestarted` | `cause`(`INSTRUCTION`, `CRASH`, `UNRESPONSIVE`) | 지시, 비정상 종료, 무응답으로 실행 워커를 다시 띄웠을 때. 허용 목록을 바꾸려고 다시 띄운 것은 보고하지 않는다 |
 
 결과를 확인하지 못한 단계는 다음처럼 보고한다.
 
@@ -386,7 +387,7 @@ Agent는 실행 상태가 바뀔 때와 단계가 시작하고 끝날 때 보고
 
 - 한 번에 하나만 실행한다. 큐는 받은 순서다. 큐의 최대 길이는 64이고 넘으면 `REJECTED`(`QUEUE_FULL`)다.
 - 큐, 실행 상태, 받은 `runId` 전체는 디스크에 기록한다. Agent는 한 번 받은 `runId`를 재시작 뒤에도 다시 실행하지 않는다.
-- `runScenario`를 받으면 설비 지정 여부와 `BLOCKED` 여부만 보고 `QUEUED`로 넣는다. 형식과 값 검사는 실행 차례가 왔을 때 한다.
+- `runScenario`를 받으면 설비 지정 여부, `BLOCKED` 여부, 큐 길이, `runId` 중복만 보고 `QUEUED`로 넣는다. 형식과 값 검사는 실행 차례가 왔을 때 한다.
 - 실행 차례가 오면 보관함에서 `scenarioId`와 `version`을 찾아 `sha256`을 대조한다. 없거나 다르면 서버에서 받아 다시 대조한다. 그래도 맞지 않거나 받지 못하면 `FAILED`(`SCENARIO_UNAVAILABLE` 또는 `SCENARIO_HASH_MISMATCH`)다.
 - 이어서 시나리오 형식 검사, 설비 모델과 PC 역할이 `assignment`와 같은지, `params` 검사를 한다. 맞지 않으면 `FAILED`(`SCENARIO_INVALID`, `MODEL_MISMATCH`, `PC_ROLE_MISMATCH`, `PARAMS_INVALID`)다. 한 단계도 실행하지 않는다.
 - 실행 전 검사에서 탈락한 실행은 `QUEUED`에서 바로 `FAILED`가 된다. 검사를 모두 통과한 뒤에 `RUNNING`이 된다.
@@ -396,9 +397,50 @@ Agent는 실행 상태가 바뀔 때와 단계가 시작하고 끝날 때 보고
 
 ### 재시작
 
-- 감독 프로세스가 시작할 때 디스크에 `RUNNING`으로 남은 실행이 있으면 `UNKNOWN`(`AGENT_RESTARTED`)으로 끝낸다. 대기 중이던 실행은 큐에 남아 차례대로 실행된다.
-- `restartWorker`나 실행 워커의 비정상 종료·무응답으로 워커를 다시 띄울 때, 실행 중이던 실행은 `UNKNOWN`(`WORKER_RESTARTED`)으로 끝낸다.
-- 감독 프로세스는 실행 워커를 강제 종료한 뒤 워커가 누르고 있었을 수 있는 키와 마우스 버튼의 해제를 보낸다.
+- 감독 프로세스가 시작할 때 디스크에 `RUNNING`으로 남은 실행이 있으면 끝낸다. 멈춘 단계에서 조작을 실행 워커에 넘기기 전이었으면 `FAILED`(`AGENT_RESTARTED`), 넘긴 뒤였으면 `UNKNOWN`(`AGENT_RESTARTED`)이다. 대기 중이던 실행은 큐에 남아 차례대로 실행된다.
+- `restartWorker`나 실행 워커의 비정상 종료·무응답으로 워커를 다시 띄울 때, 실행 중이던 실행은 같은 기준으로 `FAILED`(`WORKER_RESTARTED`) 또는 `UNKNOWN`(`WORKER_RESTARTED`)으로 끝낸다.
+- 감독 프로세스는 실행 워커를 강제 종료한 뒤, 새로 띄운 워커를 통해 이전 워커가 누르고 있었을 수 있는 키와 마우스 버튼의 해제를 보낸다.
+
+### 현장 중지
+
+설비 PC 앞의 사람은 Agent가 화면에 띄운 실행 중 표시의 "중지" 버튼으로 자동 조작을 멈출 수 있다.
+
+- 실행 중인 실행은 `stopRun`과 같이 현재 단계를 마친 뒤 `STOPPED`로 끝난다.
+- 그 순간 대기 중이던 실행은 모두 `CANCELED`로 끝난다.
+- 두 경우 모두 사유 코드는 `LOCAL_STOP_REQUESTED`다.
+- Agent는 잠기지 않는다. 그 뒤에 받은 실행은 평소처럼 실행한다. 다시 지시할지는 서버의 정책이다.
+
+```json
+{
+  "events": [
+    {
+      "eventSeq": 140,
+      "time": "2026-12-04T02:10:11.120Z",
+      "type": "runStateChanged",
+      "runId": "run-20261204-0001",
+      "state": "STOPPED",
+      "reason": {
+        "code": "LOCAL_STOP_REQUESTED",
+        "message": "An operator stopped the run at the equipment PC.",
+        "stepId": "load"
+      }
+    },
+    {
+      "eventSeq": 141,
+      "time": "2026-12-04T02:10:11.121Z",
+      "type": "runStateChanged",
+      "runId": "run-20261204-0002",
+      "state": "CANCELED",
+      "reason": {
+        "code": "LOCAL_STOP_REQUESTED",
+        "message": "An operator stopped the run at the equipment PC."
+      }
+    }
+  ]
+}
+```
+
+`contract/examples/valid/events.request/local-stop.json`
 
 ## 시나리오 배포
 
@@ -581,8 +623,8 @@ Agent는 실행 상태가 바뀔 때와 단계가 시작하고 끝날 때 보고
 | `scope` | 선택. 요소를 찾을 범위가 되는 컨테이너의 Locator |
 | `element` | Locator. `name`, `role`, `automationId`, `className` 중 하나 이상, 정확히 일치. 조건의 대상에서는 생략할 수 있고, 그러면 창 자체가 대상이다 |
 
-- 이름이 `process`인 실행 중 프로세스가 정확히 하나여야 한다. 없으면 `PROCESS_NOT_FOUND`, 둘 이상이면 `AMBIGUOUS_PROCESS`다.
-- 그 프로세스의 창 가운데 제목이 일치하는 것이 정확히 하나여야 한다. 없으면 `WINDOW_NOT_FOUND`, 둘 이상이면 `AMBIGUOUS_WINDOW`다.
+- 이름이 `process`인 실행 중 프로세스를 모두 후보로 본다. 하나도 없으면 `PROCESS_NOT_FOUND`다. Java 프로그램처럼 같은 이름으로 여럿 뜨는 프로세스는 창 제목으로 구분한다.
+- 후보들의 창 가운데 제목이 일치하는 것이 정확히 하나여야 한다. 없으면 `WINDOW_NOT_FOUND`, 둘 이상이면 `AMBIGUOUS_WINDOW`다.
 - 요소는 실행 워커의 규칙을 따른다. 없으면 `ELEMENT_NOT_FOUND`, 둘 이상이면 `AMBIGUOUS_ELEMENT`, 스냅샷이 잘려 유일함을 보장할 수 없으면 `INCOMPLETE_SNAPSHOT`이다.
 - 좌표로 대상을 지정하는 방법은 없다.
 
@@ -647,13 +689,15 @@ Agent는 실행 상태가 바뀔 때와 단계가 시작하고 끝날 때 보고
 | 코드 | 경우 |
 |---|---|
 | `SCENARIO_UNAVAILABLE`, `SCENARIO_HASH_MISMATCH` | 지시한 버전을 받지 못했거나 지문이 다르다 |
-| `SCENARIO_INVALID`, `MODEL_MISMATCH`, `PC_ROLE_MISMATCH`, `PARAMS_INVALID` | 실행 전 검사 탈락 |
-| `PROCESS_NOT_FOUND`, `AMBIGUOUS_PROCESS`, `AMBIGUOUS_WINDOW`, `ELEMENT_NOT_FOUND` | 대상을 정하지 못했다 |
+| `SCREEN_LOCKED`, `SCENARIO_INVALID`, `MODEL_MISMATCH`, `PC_ROLE_MISMATCH`, `PARAMS_INVALID`, `WORKER_UNAVAILABLE` | 실행 전 검사 탈락(화면 잠김, 실행 워커를 띄울 수 없음 포함) |
+| `PROCESS_NOT_FOUND`, `AMBIGUOUS_WINDOW`, `ELEMENT_NOT_FOUND` | 대상을 정하지 못했다 |
 | `WAIT_TIMEOUT`, `CHECK_FAILED`, `STEP_PRECONDITION_FALSE` | 조건이 맞지 않아 조작 없이 멈췄다 |
 | `POSTCONDITION_UNCONFIRMED` | 조작 뒤 확인에 실패했다 |
 | `AGENT_RESTARTED`, `WORKER_RESTARTED` | 실행 중 재시작 |
 | `ASSIGNMENT_CHANGED`, `AGENT_BLOCKED` | 대기 실행 취소 |
 | `STOP_REQUESTED` | `stopRun` |
+| `CANCEL_REQUESTED` | `cancelRun` |
+| `LOCAL_STOP_REQUESTED` | 현장 중지 |
 
 실행 워커의 오류 코드(`WINDOW_NOT_FOUND`, `AMBIGUOUS_ELEMENT`, `INCOMPLETE_SNAPSHOT`, `ACTION_OUTCOME_UNKNOWN`, `TARGET_NOT_RESPONDING` 등)는 그대로 전달한다. [실행 워커의 오류 코드](API.md)
 

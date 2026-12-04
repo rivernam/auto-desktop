@@ -1,0 +1,27 @@
+{
+  "events": [
+    {
+      "eventSeq": 140,
+      "time": "2026-12-04T02:10:11.120Z",
+      "type": "runStateChanged",
+      "runId": "run-20261204-0001",
+      "state": "STOPPED",
+      "reason": {
+        "code": "LOCAL_STOP_REQUESTED",
+        "message": "An operator stopped the run at the equipment PC.",
+        "stepId": "load"
+      }
+    },
+    {
+      "eventSeq": 141,
+      "time": "2026-12-04T02:10:11.121Z",
+      "type": "runStateChanged",
+      "runId": "run-20261204-0002",
+      "state": "CANCELED",
+      "reason": {
+        "code": "LOCAL_STOP_REQUESTED",
+        "message": "An operator stopped the run at the equipment PC."
+      }
+    }
+  ]
+}

@@ -34,7 +34,8 @@
           "enum": [
             "UP",
             "DOWN",
-            "RESTARTING"
+            "RESTARTING",
+            "STOPPED"
           ]
         },
         "currentRunId": {
