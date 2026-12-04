@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "recipe-load",
+  "version": 3,
+  "name": "레시피 불러오기",
+  "equipmentModel": "ModelX",
+  "params": {
+    "recipe": {
+      "type": "string",
+      "maxLength": 64
+    }
+  },
+  "steps": [
+    {
+      "id": "ready",
+      "do": "check",
+      "condition": {
+        "state": "exists",
+        "target": {
+          "process": "EqMain.exe",
+          "window": {
+            "title": "Main"
+          },
+          "element": {
+            "automationId": "lblState",
+            "name": "IDLE"
+          }
+        }
+      }
+    },
+    {
+      "id": "open-list",
+      "do": "click",
+      "method": "invoke",
+      "target": {
+        "process": "EqMain.exe",
+        "window": {
+          "title": "Main"
+        },
+        "element": {
+          "role": "Button",
+          "name": "Recipe"
+        }
+      }
+    },
+    {
+      "id": "list-shown",
+      "do": "waitFor",
+      "timeoutMs": 10000,
+      "condition": {
+        "state": "exists",
+        "target": {
+          "process": "EqMain.exe",
+          "window": {
+            "title": "Recipe List"
+          }
+        }
+      }
+    },
+    {
+      "id": "pick",
+      "do": "click",
+      "method": "invoke",
+      "target": {
+        "process": "EqMain.exe",
+        "window": {
+          "title": "Recipe List"
+        },
+        "element": {
+          "role": "ListItem",
+          "name": "{{recipe}}"
+        }
+      }
+    },
+    {
+      "id": "load",
+      "do": "click",
+      "method": "pointer",
+      "critical": true,
+      "target": {
+        "process": "EqMain.exe",
+        "window": {
+          "title": "Recipe List"
+        },
+        "element": {
+          "role": "Button",
+          "name": "Load"
+        }
+      },
+      "pre": [
+        {
+          "state": "exists",
+          "target": {
+            "process": "EqMain.exe",
+            "window": {
+              "title": "Main"
+            },
+            "element": {
+              "automationId": "lblState",
+              "name": "IDLE"
+            }
+          }
+        }
+      ],
+      "post": {
+        "timeoutMs": 15000,
+        "conditions": [
+          {
+            "state": "exists",
+            "target": {
+              "process": "EqMain.exe",
+              "window": {
+                "title": "Main"
+              },
+              "element": {
+                "automationId": "lblRecipe",
+                "name": "{{recipe}}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

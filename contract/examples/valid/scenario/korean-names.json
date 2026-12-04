@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "lot-entry",
+  "version": 12,
+  "name": "로트 번호 입력",
+  "equipmentModel": "ModelX",
+  "pcRole": "MAIN",
+  "params": {
+    "lot": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "mode": {
+      "type": "string",
+      "maxLength": 8,
+      "enum": [
+        "자동",
+        "수동"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "screen-ready",
+      "do": "check",
+      "condition": {
+        "state": "exists",
+        "target": {
+          "process": "EqMain.exe",
+          "window": {
+            "title": "작업 설정"
+          }
+        }
+      }
+    },
+    {
+      "id": "enter-lot",
+      "do": "setValue",
+      "value": "{{lot}}",
+      "target": {
+        "process": "EqMain.exe",
+        "window": {
+          "title": "작업 설정"
+        },
+        "element": {
+          "name": "로트 번호",
+          "role": "Edit"
+        }
+      }
+    },
+    {
+      "id": "pick-mode",
+      "do": "click",
+      "method": "invoke",
+      "target": {
+        "process": "EqMain.exe",
+        "window": {
+          "title": "작업 설정"
+        },
+        "element": {
+          "name": "{{mode}}",
+          "role": "RadioButton"
+        }
+      },
+      "pre": [
+        {
+          "state": "enabled",
+          "target": {
+            "process": "EqMain.exe",
+            "window": {
+              "title": "작업 설정"
+            },
+            "element": {
+              "name": "{{mode}}",
+              "role": "RadioButton"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "saved",
+      "do": "waitFor",
+      "timeoutMs": 3000,
+      "condition": {
+        "state": "disabled",
+        "target": {
+          "process": "EqMain.exe",
+          "window": {
+            "title": "작업 설정"
+          },
+          "element": {
+            "name": "저장",
+            "role": "Button"
+          }
+        }
+      }
+    }
+  ]
+}

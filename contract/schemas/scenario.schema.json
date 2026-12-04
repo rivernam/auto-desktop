@@ -1,0 +1,400 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://auto-desktop.invalid/contract/scenario.schema.json",
+  "title": "RPA scenario, schemaVersion 1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "scenarioId",
+    "version",
+    "name",
+    "equipmentModel",
+    "pcRole",
+    "steps"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "scenarioId": {
+      "$ref": "common.schema.json#/$defs/scenarioId"
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/scenarioVersion"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "equipmentModel": {
+      "$ref": "common.schema.json#/$defs/equipmentModel"
+    },
+    "pcRole": {
+      "$ref": "common.schema.json#/$defs/pcRole"
+    },
+    "params": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/paramName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/param"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "param": {
+      "type": "object",
+      "required": [
+        "type",
+        "maxLength"
+      ],
+      "properties": {
+        "type": {
+          "const": "string"
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "enum": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "locator": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "automationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "additionalProperties": false
+    },
+    "target": {
+      "type": "object",
+      "required": [
+        "process",
+        "window"
+      ],
+      "properties": {
+        "process": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[^\\\\/{}]+$"
+        },
+        "window": {
+          "type": "object",
+          "required": [
+            "title"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "additionalProperties": false
+        },
+        "backend": {
+          "enum": [
+            "UIA",
+            "JAB",
+            "MSAA"
+          ]
+        },
+        "scope": {
+          "$ref": "#/$defs/locator"
+        },
+        "element": {
+          "$ref": "#/$defs/locator"
+        }
+      },
+      "additionalProperties": false
+    },
+    "actionTarget": {
+      "$ref": "#/$defs/target",
+      "required": [
+        "element"
+      ]
+    },
+    "condition": {
+      "type": "object",
+      "required": [
+        "state",
+        "target"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "exists",
+            "absent",
+            "enabled",
+            "disabled"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/target"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pre": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/condition"
+      }
+    },
+    "post": {
+      "type": "object",
+      "required": [
+        "timeoutMs",
+        "conditions"
+      ],
+      "properties": {
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000
+        },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "id",
+        "do"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/stepId"
+        },
+        "do": {
+          "enum": [
+            "click",
+            "setValue",
+            "waitFor",
+            "check"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "click"
+              }
+            },
+            "required": [
+              "do"
+            ]
+          },
+          "then": {
+            "required": [
+              "target",
+              "method"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/stepId"
+              },
+              "do": true,
+              "target": {
+                "$ref": "#/$defs/actionTarget"
+              },
+              "method": {
+                "enum": [
+                  "invoke",
+                  "defaultAction",
+                  "pointer"
+                ]
+              },
+              "critical": {
+                "type": "boolean"
+              },
+              "pre": {
+                "$ref": "#/$defs/pre"
+              },
+              "post": {
+                "$ref": "#/$defs/post"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "setValue"
+              }
+            },
+            "required": [
+              "do"
+            ]
+          },
+          "then": {
+            "required": [
+              "target",
+              "value"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/stepId"
+              },
+              "do": true,
+              "target": {
+                "$ref": "#/$defs/actionTarget"
+              },
+              "value": {
+                "type": "string",
+                "maxLength": 4096
+              },
+              "critical": {
+                "type": "boolean"
+              },
+              "pre": {
+                "$ref": "#/$defs/pre"
+              },
+              "post": {
+                "$ref": "#/$defs/post"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "waitFor"
+              }
+            },
+            "required": [
+              "do"
+            ]
+          },
+          "then": {
+            "required": [
+              "condition",
+              "timeoutMs"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/stepId"
+              },
+              "do": true,
+              "condition": {
+                "$ref": "#/$defs/condition"
+              },
+              "timeoutMs": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 600000
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "do": {
+                "const": "check"
+              }
+            },
+            "required": [
+              "do"
+            ]
+          },
+          "then": {
+            "required": [
+              "condition"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/stepId"
+              },
+              "do": true,
+              "condition": {
+                "$ref": "#/$defs/condition"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "critical": {
+                "const": true
+              }
+            },
+            "required": [
+              "critical"
+            ]
+          },
+          "then": {
+            "required": [
+              "pre",
+              "post"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

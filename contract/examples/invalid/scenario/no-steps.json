@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "scenarioId": "recipe-load",
+  "version": 3,
+  "name": "레시피 불러오기",
+  "equipmentModel": "ModelX",
+  "pcRole": "MAIN",
+  "params": {
+    "recipe": {
+      "type": "string",
+      "maxLength": 64
+    }
+  },
+  "steps": []
+}
