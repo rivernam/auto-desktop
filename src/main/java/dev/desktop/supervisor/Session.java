@@ -33,12 +33,14 @@ final class Session {
         if (core.halted()) {
             // Nothing can be recorded, so nothing is reset: the agent only polls as BLOCKED.
             identity = file.orElse(null);
-        } else if (file.isPresent() && recorded.isPresent() && file.get().agentId.equals(recorded.get())) {
+        } else if (file.isPresent() && recorded.isPresent() && file.get().agentId.equals(recorded.get())
+                && file.get().machineGuid.equals(machine.read().machineGuid)) {
             identity = file.get();
         } else if (file.isPresent() || recorded.isPresent()) {
+            // An identity issued to another machine (a copied disk image) is not this PC's either.
             // With only the journal lost, the old identity would make the server resend every past
             // instruction. The reset is recorded first so that a crash here is finished at the next start.
-            LOG.warning("The identity file and the journal disagree; registering anew.");
+            LOG.warning("The stored identity does not belong to this state or this machine; registering anew.");
             core.resetIdentity(null);
             identities.delete();
         }

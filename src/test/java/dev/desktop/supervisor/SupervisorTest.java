@@ -187,8 +187,9 @@ class SupervisorTest {
         fixture.worker.onAct(act -> {
             if (revoked[0]) return;
             revoked[0] = true;
-            fixture.server.revoke(agent);
             try {
+                await(() -> fixture.supervisor.core().queuedRunIds().contains("r2"), 10000);
+                fixture.server.revoke(agent);
                 // The agent has seen the revocation while this run is still in its first step.
                 await(() -> fixture.supervisor.core().blocked(), 10000);
             } catch (InterruptedException e) {
@@ -202,6 +203,7 @@ class SupervisorTest {
                 StandardCharsets.UTF_8);
         assertTrue(journal.contains("\"runId\":\"r1\",\"state\":\"SUCCEEDED\""), "r1 ran to its end");
         assertTrue(journal.contains("\"runId\":\"r2\",\"state\":\"CANCELED\""), "r2 was canceled");
+        assertTrue(journal.contains("AGENT_BLOCKED"));
         assertTrue(journal.indexOf("\"state\":\"SUCCEEDED\"") < journal.indexOf("identityReset"));
         assertEquals(2, fixture.worker.acts().size());
         String renewed = fixture.server.lastAgentId();
@@ -232,7 +234,11 @@ class SupervisorTest {
         int reportRequests = fixture.server.eventRequestCount(agent);
         int polls = fixture.server.pollCount(agent);
         fixture.run(agent, "r2");
-        assertTrue(await(() -> fixture.server.pollCount(agent) >= polls + 3, 10000));
+        assertTrue(await(() -> fixture.server.pollCount(agent) >= polls + 2, 15000));
+        // A halted agent must not hammer a server that answers at once.
+        int counted = fixture.server.pollCount(agent);
+        Thread.sleep(2500);
+        assertTrue(fixture.server.pollCount(agent) - counted <= 3, "polls in 2.5 s: " + (fixture.server.pollCount(agent) - counted));
         assertEquals(cursor, fixture.server.lastPoll(agent).get("instructionCursor").asLong());
         assertEquals(reportRequests, fixture.server.eventRequestCount(agent));
         assertTrue(fixture.worker.acts().isEmpty());

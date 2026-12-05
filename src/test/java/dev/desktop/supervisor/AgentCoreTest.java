@@ -408,4 +408,21 @@ class AgentCoreTest {
         core.setBlocked(true);
         assertEquals("BLOCKED", core.pollState());
     }
+
+    @Test
+    void answersForADroppedIdentityAreIgnored() {
+        core.recordIdentity("agent-1");
+        long before = core.identityEpoch();
+        core.onInstructions(list(run(1, "r1")));
+        core.resetIdentity(null);
+        core.workerRestarted("CRASH");
+        // A late answer to the old agent must not touch the new agent's numbering.
+        core.onEventsAcked(before, 5);
+        core.onInstructions(before, list(run(1, "r9")));
+        assertEquals(1, core.pendingEvents(10).size());
+        assertEquals(0, core.instructionCursor());
+        core.onEventsAcked(core.identityEpoch(), 1);
+        core.onInstructions(core.identityEpoch(), list(run(1, "r9")));
+        assertEquals(1, core.instructionCursor());
+    }
 }

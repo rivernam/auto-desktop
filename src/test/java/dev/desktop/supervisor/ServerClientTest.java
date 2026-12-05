@@ -174,4 +174,43 @@ class ServerClientTest {
                 () -> client.register("another-0123456789abcdef", MACHINE, null));
         assertFalse(rejected.toString().contains("another-0123456789abcdef"));
     }
+
+    @Test
+    void anInstructionThatBreaksItsFormatDoesNotVoidTheResponse() throws Exception {
+        Identity identity = client.register(KEY, MACHINE, null);
+        server.enqueueRaw("agent-1", Json.MAPPER.createObjectNode().put("type", "stopRun")
+                .put("issuedAt", "2026-12-05T00:00:00Z"));
+        server.cancelRun("agent-1", "run-x");
+        // Instructions are judged one by one by the core, never by discarding the whole response.
+        assertEquals(2, client.poll(identity, pollBody(0), 0).get("instructions").size());
+        assertEquals(2, client.events(identity, List.of()).get("instructions").size());
+    }
+
+    @Test
+    void responseWithoutARequiredFieldIsAFailedRequest() throws Exception {
+        Identity identity = client.register(KEY, MACHINE, null);
+        assertTrue(ServerClient.envelopeValid("poll.response", Json.MAPPER.readTree(
+                "{\"assignment\":null,\"instructions\":[{\"seq\":1,\"type\":\"stopRun\"}],\"serverTime\":\"2026-12-05T00:00:00Z\"}")));
+        assertFalse(ServerClient.envelopeValid("poll.response", Json.MAPPER.readTree(
+                "{\"instructions\":[],\"serverTime\":\"2026-12-05T00:00:00Z\"}")));
+        assertFalse(ServerClient.envelopeValid("poll.response", Json.MAPPER.readTree(
+                "{\"assignment\":null,\"instructions\":{},\"serverTime\":\"2026-12-05T00:00:00Z\"}")));
+        assertFalse(ServerClient.envelopeValid("events.response", Json.MAPPER.readTree("{\"instructions\":[]}")));
+        assertFalse(ServerClient.envelopeValid("poll.response", Json.MAPPER.readTree("")));
+        assertTrue(identity.agentId.length() > 0);
+    }
+
+    @Test
+    void stalledResponseBodyTimesOut() throws Exception {
+        ServerClient quick = new ServerClient(server.url(), TrustedCertificates.fromPem(TestCertificate.shared().pem()),
+                java.time.Duration.ofSeconds(1));
+        Identity identity = quick.register(KEY, MACHINE, null);
+        server.addRawScenario("x", 1, new byte[100]);
+        server.stallBodies(true);
+        long started = System.nanoTime();
+        assertEquals(0, assertThrows(ServerException.class, () -> quick.events(identity, List.of())).status);
+        assertEquals(0, assertThrows(ServerException.class, () -> quick.scenario(identity, "x", 1)).status);
+        assertEquals(0, assertThrows(ServerException.class, () -> quick.poll(identity, pollBody(0), 0)).status);
+        assertTrue((System.nanoTime() - started) / 1_000_000 < 40_000);
+    }
 }

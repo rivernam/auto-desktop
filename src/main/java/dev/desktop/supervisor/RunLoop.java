@@ -82,6 +82,7 @@ final class RunLoop implements Runnable {
             return;
         }
         syncIfDue();
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
         Optional<QueuedRun> next = core.peekNext();
         if (!next.isPresent()) {
             await(IDLE_MS);
@@ -104,20 +105,31 @@ final class RunLoop implements Runnable {
         }
     }
 
+    /**
+     * A download cut short by shutdown looks like "not available". Nothing may be recorded for the
+     * run then: it stays queued and runs after the next start.
+     */
+    private static void stopIfShuttingDown() throws InterruptedException {
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+    }
+
     private void runOne(QueuedRun run) throws InterruptedException {
         try {
             RunPlan plan;
             try {
                 plan = Preflight.check(run, core.assignment(), store, lock, fetcher);
             } catch (Preflight.Failed failed) {
+                stopIfShuttingDown();
                 core.failBeforeStart(run.runId, failed.reason);
                 return;
             } catch (IOException e) {
+                stopIfShuttingDown();
                 core.failBeforeStart(run.runId, new Reason("SCENARIO_UNAVAILABLE",
                         "The scenario version could not be read.", null));
                 return;
             }
             // The run may have been canceled while it was being checked.
+            stopIfShuttingDown();
             if (!core.startRun(run.runId)) return;
             LOG.info("Run " + run.runId + " started.");
             RunState end = new StepRunner(core, worker, processes, clock, sleeper).run(run.runId, plan);

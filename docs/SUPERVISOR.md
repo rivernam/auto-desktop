@@ -57,6 +57,7 @@ java -XX:+UseSerialGC -Xms16m -Xmx64m -cp target/desktop-agent.jar dev.desktop.s
 | 0 | 정상 종료 |
 | 2 | 설정을 쓸 수 없다(없는 파일, 잘못된 값, `https://`가 아닌 `serverUrl`, 모르는 키) |
 | 3 | 같은 상태 디렉터리로 이미 다른 감독 프로세스가 떠 있다 |
+| 70 | 내부 스레드 하나가 복구할 수 없는 오류로 죽었다. 반쯤 죽은 채 떠 있지 않고 끝낸다. 자동 시작 설정(B3)이 다시 띄운다 |
 
 - `serverUrl`은 `https://`만 받는다. 인증서 검증을 끄는 설정은 없다. `serverCertFile`을 주면 그 인증서만 믿고, 주지 않으면 JVM의 기본 신뢰 저장소를 쓴다.
 - 프록시는 JVM 인자(`-Dhttps.proxyHost`, `-Dhttps.proxyPort`)를 따른다.

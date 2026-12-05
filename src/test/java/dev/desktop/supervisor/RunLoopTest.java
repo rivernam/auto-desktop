@@ -181,4 +181,28 @@ class RunLoopTest {
         assertTrue(thread.isAlive());
         assertFalse(core.currentRunId().isPresent());
     }
+
+    @Test
+    void shutdownDuringTheCheckLeavesTheRunQueued() throws Exception {
+        CountDownLatch asked = new CountDownLatch(1);
+        fetcher = (id, version) -> {
+            asked.countDown();
+            try {
+                new CountDownLatch(1).await();
+            } catch (InterruptedException e) {
+                // What ScenarioSync.fetch does when the supervisor shuts down.
+                Thread.currentThread().interrupt();
+                throw new java.io.InterruptedIOException();
+            }
+            return Optional.empty();
+        };
+        core.onInstructions(list(run(1, "r1", 2)));
+        startLoop();
+        assertTrue(asked.await(5, TimeUnit.SECONDS));
+        thread.interrupt();
+        thread.join(5000);
+        assertFalse(thread.isAlive());
+        assertEquals(List.of("r1"), core.queuedRunIds());
+        assertEquals(List.of("runStateChanged r1 QUEUED"), events("r1"));
+    }
 }

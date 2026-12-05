@@ -154,4 +154,43 @@ class PollLoopTest {
         assertTrue(await(() -> fixture.server.pollCount("agent-1") > before, 8000));
         assertEquals(List.of("agent-1"), fixture.server.agentIds());
     }
+
+    @Test
+    void malformedInstructionIsRejectedAndTheNextOneIsHandled() throws Exception {
+        go();
+        fixture.server.enqueueRaw("agent-1", Json.MAPPER.createObjectNode().put("type", "stopRun")
+                .put("issuedAt", "2026-12-05T00:00:00Z"));
+        fixture.server.cancelRun("agent-1", "a");
+        assertTrue(fixture.server.awaitPoll("agent-1", poll -> poll.get("instructionCursor").asLong() == 2, 5000));
+        assertEquals(List.of("instructionRejected 1 INVALID_INSTRUCTION"), events());
+    }
+
+    @Test
+    void journalFailureWhileBlockingKeepsThePollLoopAlive() throws Exception {
+        go();
+        fixture.core.failJournalForTest();
+        fixture.server.mismatch("agent-1", true);
+        assertTrue(await(() -> fixture.core.journalFailed(), 10000));
+        fixture.server.mismatch("agent-1", false);
+        // The write of "blocked" failed; the loop must go on polling and say BLOCKED.
+        assertTrue(fixture.server.awaitPoll("agent-1", poll -> poll.get("state").asText().equals("BLOCKED"), 10000));
+        int polls = fixture.server.pollCount("agent-1");
+        assertTrue(await(() -> fixture.server.pollCount("agent-1") > polls, 10000));
+    }
+
+    @Test
+    void identityFromAnotherMachineIsNotUsed() throws Exception {
+        go();
+        fixture.server.cancelRun("agent-1", "a");
+        assertTrue(await(() -> fixture.core.instructionCursor() == 1, 5000));
+        fixture.stopThreads();
+        fixture.core.close();
+        Identity own = fixture.identities.read().orElseThrow();
+        // A disk image copied to another PC carries a consistent identity file and journal.
+        fixture.identities.write(new Identity(own.agentId, own.token, "another-machine"));
+        fixture.open();
+        assertEquals(0, fixture.core.instructionCursor());
+        fixture.startPolling();
+        assertTrue(fixture.server.awaitAgents(2, 5000));
+    }
 }

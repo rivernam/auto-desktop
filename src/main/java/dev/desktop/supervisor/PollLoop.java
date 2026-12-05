@@ -32,7 +32,15 @@ final class PollLoop implements Runnable {
     @Override
     public void run() {
         try {
-            while (!Thread.currentThread().isInterrupted()) once();
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    once();
+                } catch (RuntimeException e) {
+                    // The heartbeat must not stop because one round failed, whatever the reason.
+                    LOG.log(Level.WARNING, "Poll round failed: {0}", e.toString());
+                    Thread.sleep(backoff.nextDelayMs());
+                }
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
@@ -40,15 +48,20 @@ final class PollLoop implements Runnable {
 
     private void once() throws InterruptedException {
         try {
+            long epoch = core.identityEpoch();
             Identity identity = session.ensureRegistered();
             JsonNode response = client.poll(identity, request(), waitSeconds);
+            if (core.halted()) {
+                // Nothing is recorded, so the cursor stands still and a server with instructions
+                // answers at once every time: the heartbeat is slowed down instead of spinning.
+                Thread.sleep(backoff.nextDelayMs());
+                return;
+            }
             backoff.reset();
-            if (core.halted() || session.identityOrNull() != identity) return;
-            core.setBlocked(false);
             JsonNode assignment = response.get("assignment");
-            core.onAssignment(assignment.isNull() ? null : new Assignment(assignment.get("equipmentId").asText(),
-                    assignment.get("equipmentModel").asText(), assignment.get("pcRole").asText()));
-            core.onInstructions(response.get("instructions"));
+            core.onPollAnswer(epoch, assignment.isNull() ? null : new Assignment(assignment.get("equipmentId").asText(),
+                    assignment.get("equipmentModel").asText(), assignment.get("pcRole").asText()),
+                    response.get("instructions"));
         } catch (ServerException e) {
             if (e.tokenRevoked()) {
                 session.onTokenRevoked();

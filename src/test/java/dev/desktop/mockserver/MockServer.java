@@ -96,6 +96,8 @@ public final class MockServer implements Closeable {
     private boolean malformed;
     private boolean skipCursor;
     private boolean corruptDownloads;
+    private boolean stallBodies;
+    private boolean rawInstructions;
 
     private MockServer(SSLContext tls) {
         this.tls = tls;
@@ -196,6 +198,22 @@ public final class MockServer implements Closeable {
             });
             agent.instructions.add(full);
             agent.enqueuedNanos.put(seq, System.nanoTime());
+            wake();
+            return seq;
+        }
+    }
+
+    /**
+     * Adds an instruction exactly as given, plus its seq: for instructions that break the contract.
+     * Responses that carry it are not checked against the schema.
+     */
+    public long enqueueRaw(String agentId, ObjectNode instruction) {
+        synchronized (lock) {
+            Agent agent = agent(agentId);
+            long seq = agent.instructions.size() + 1;
+            agent.instructions.add(instruction.deepCopy().put("seq", seq));
+            agent.enqueuedNanos.put(seq, System.nanoTime());
+            rawInstructions = true;
             wake();
             return seq;
         }
@@ -387,6 +405,14 @@ public final class MockServer implements Closeable {
         }
     }
 
+    /** Response headers are sent, then the body never comes and the connection stays open. */
+    public void stallBodies(boolean on) {
+        synchronized (lock) {
+            stallBodies = on;
+            wake();
+        }
+    }
+
     /** Stops listening. Everything the server knows is kept. */
     public void pause() {
         synchronized (lock) {
@@ -465,6 +491,19 @@ public final class MockServer implements Closeable {
             }
             if (delay > 0) Thread.sleep(delay);
             if (dropNow) return;
+            boolean stall;
+            synchronized (lock) {
+                stall = stallBodies;
+            }
+            if (stall) {
+                exchange.getResponseHeaders().set("Content-Type", reply.type);
+                exchange.sendResponseHeaders(reply.status, reply.body.length);
+                exchange.getResponseBody().flush();
+                synchronized (lock) {
+                    while (stallBodies && !closed) lock.wait(1000);
+                }
+                return;
+            }
             if (malformedNow) reply = new Reply(200, "<html>proxy error</html>".getBytes(StandardCharsets.UTF_8), "text/html");
             exchange.getResponseHeaders().set("Content-Type", reply.type);
             exchange.sendResponseHeaders(reply.status, reply.body.length == 0 ? -1 : reply.body.length);
@@ -623,7 +662,11 @@ public final class MockServer implements Closeable {
     }
 
     private Reply json(String target, JsonNode node) {
-        if (!ContractSchemas.schemaFor(target).validate(node).isEmpty())
+        boolean raw;
+        synchronized (lock) {
+            raw = rawInstructions && node.has("instructions");
+        }
+        if (!raw && !ContractSchemas.schemaFor(target).validate(node).isEmpty())
             violation(target + " response: " + ContractSchemas.schemaFor(target).validate(node));
         try {
             return new Reply(200, JSON.writeValueAsBytes(node), "application/json");

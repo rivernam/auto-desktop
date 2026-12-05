@@ -17,12 +17,14 @@ import javax.net.ssl.SSLContext;
 
 /**
  * The supervisor process: {@code java -cp desktop-agent.jar dev.desktop.supervisor.Main --config <file>}.
- * Exit codes: 0 stopped, 2 unusable configuration, 3 another supervisor holds the state directory.
+ * Exit codes: 0 stopped, 2 unusable configuration, 3 another supervisor holds the state directory,
+ * 70 one of its loops died.
  */
 public final class Main {
     static final int EXIT_OK = 0;
     static final int EXIT_CONFIG = 2;
     static final int EXIT_ALREADY_RUNNING = 3;
+    static final int EXIT_LOOP_DIED = 70;
 
     private Main() { }
 
@@ -77,6 +79,8 @@ public final class Main {
                     Supervisor supervisor = new Supervisor(config, tls, MachineInfoSource.system(), new NoWorker(),
                             name -> Set.of(), () -> false, Clock.systemUTC())) {
                 Logger.getLogger(Main.class.getName()).info("Supervisor " + ServerClient.AGENT_VERSION + " starting: " + config);
+                // A supervisor with a dead loop looks alive but is not; the task scheduler restarts it.
+                supervisor.onThreadDeath(() -> Runtime.getRuntime().halt(EXIT_LOOP_DIED));
                 supervisor.start();
                 stop.await();
                 Logger.getLogger(Main.class.getName()).info("Supervisor stopping.");

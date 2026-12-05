@@ -67,6 +67,8 @@ final class AgentCore implements Closeable {
     private boolean restartWorkerRequested;
     private boolean replaying;
     private final List<Runnable> listeners = new ArrayList<>();
+    /** Goes up each time the server identity is dropped. Not stored: it only orders events within one process. */
+    private long identityEpoch;
 
     private AgentCore(Path stateDir, Clock clock) {
         this.clock = clock;
@@ -102,6 +104,29 @@ final class AgentCore implements Closeable {
     }
 
     // ---- from the server -------------------------------------------------------------------
+
+    /** The number to pass back with a server answer, read before the request is sent. */
+    synchronized long identityEpoch() {
+        return identityEpoch;
+    }
+
+    /** As {@link #onInstructions(JsonNode)}, ignored when the identity was dropped since the epoch was read. */
+    synchronized void onInstructions(long epoch, JsonNode instructions) {
+        if (epoch == identityEpoch) onInstructions(instructions);
+    }
+
+    /** As {@link #onEventsAcked(long)}, ignored when the identity was dropped since the epoch was read. */
+    synchronized void onEventsAcked(long epoch, long ackedEventSeq) {
+        if (epoch == identityEpoch) onEventsAcked(ackedEventSeq);
+    }
+
+    /** As {@link #onAssignment(Assignment)} and unblocking, for a successful poll under a live identity. */
+    synchronized void onPollAnswer(long epoch, Assignment assignmentOrNull, JsonNode instructions) {
+        if (epoch != identityEpoch || halted()) return;
+        setBlocked(false);
+        onAssignment(assignmentOrNull);
+        onInstructions(instructions);
+    }
 
     synchronized void onInstructions(JsonNode instructions) {
         if (halted() || instructions == null) return;
@@ -571,6 +596,7 @@ final class AgentCore implements Closeable {
                 agentId = record.get("agentId").asText();
                 break;
             case "identityReset":
+                identityEpoch++;
                 cursor = 0;
                 nextEventSeq = 1;
                 pending.clear();

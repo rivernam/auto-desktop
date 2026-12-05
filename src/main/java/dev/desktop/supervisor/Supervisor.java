@@ -22,6 +22,7 @@ final class Supervisor implements Closeable {
     private final Clock clock;
     private final List<Thread> threads = new ArrayList<>();
     private AgentCore core;
+    private Runnable onThreadDeath = () -> { };
 
     Supervisor(Config config, SSLContext tls, MachineInfoSource machine, WorkerPort worker, ProcessTable processes,
             ScreenLockProbe lock, Clock clock) {
@@ -32,6 +33,11 @@ final class Supervisor implements Closeable {
         this.processes = processes;
         this.lock = lock;
         this.clock = clock;
+    }
+
+    /** What to do when one of the loops dies of an error it cannot survive. Set before start. */
+    void onThreadDeath(Runnable action) {
+        onThreadDeath = action;
     }
 
     void start() throws IOException {
@@ -54,7 +60,10 @@ final class Supervisor implements Closeable {
     private void launch(Runnable loop, String name) {
         Thread thread = new Thread(loop, name);
         thread.setDaemon(true);
-        thread.setUncaughtExceptionHandler((t, e) -> LOG.log(Level.SEVERE, "Thread " + name + " died.", e));
+        thread.setUncaughtExceptionHandler((t, e) -> {
+            LOG.log(Level.SEVERE, "Thread " + name + " died.", e);
+            onThreadDeath.run();
+        });
         threads.add(thread);
         thread.start();
     }

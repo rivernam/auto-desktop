@@ -46,13 +46,22 @@ final class EventSender implements Runnable {
     @Override
     public void run() {
         try {
-            while (!Thread.currentThread().isInterrupted()) once();
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    once();
+                } catch (RuntimeException e) {
+                    LOG.log(Level.WARNING, "Sending reports failed: {0}", e.toString());
+                    Thread.sleep(backoff.nextDelayMs());
+                }
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
     }
 
     private void once() throws InterruptedException {
+        // Read before the identity: if the identity is dropped after this, the answer is ignored.
+        long epoch = core.identityEpoch();
         Identity identity = session.identityOrNull();
         if (identity == null || core.halted()) {
             await(IDLE_MS);
@@ -68,11 +77,12 @@ final class EventSender implements Runnable {
         try {
             JsonNode response = client.events(identity, batch);
             lastSentNanos = System.nanoTime();
-            // An answer for an identity that was dropped meanwhile says nothing about the new one.
-            if (session.identityOrNull() != identity || core.halted()) return;
+            if (core.halted()) return;
             long acked = response.get("ackedEventSeq").asLong();
-            core.onEventsAcked(acked);
-            core.onInstructions(response.get("instructions"));
+            // An answer for an identity that was dropped meanwhile says nothing about the new one;
+            // the core checks that under its own lock.
+            core.onEventsAcked(epoch, acked);
+            core.onInstructions(epoch, response.get("instructions"));
             if (!batch.isEmpty() && acked < batch.get(0).get("eventSeq").asLong()) {
                 // The server took the request but acknowledged nothing new: try again, not at once.
                 Thread.sleep(backoff.nextDelayMs());
