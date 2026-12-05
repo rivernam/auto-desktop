@@ -352,7 +352,8 @@ final class AgentCore implements Closeable {
         return halted() || blocked;
     }
 
-    private boolean halted() {
+    /** True when the journal cannot be trusted or written: nothing is recorded any more. */
+    synchronized boolean halted() {
         return corrupt || journalFailed;
     }
 

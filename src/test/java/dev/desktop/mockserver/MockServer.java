@@ -42,6 +42,7 @@ public final class MockServer implements Closeable {
         final List<ObjectNode> instructions = new ArrayList<>();
         final List<JsonNode> events = new ArrayList<>();
         long lastEventSeq;
+        long ackedEventSeq;
         JsonNode lastPoll;
         int pollCount;
         int eventRequests;
@@ -557,7 +558,6 @@ public final class MockServer implements Closeable {
         if (request == null) return error(400, "INVALID_REQUEST", "The request does not match its format.");
         synchronized (lock) {
             agent.eventRequests++;
-            long before = agent.lastEventSeq;
             for (JsonNode event : request.get("events")) {
                 long seq = event.get("eventSeq").asLong();
                 if (seq <= agent.lastEventSeq) continue;
@@ -567,7 +567,8 @@ public final class MockServer implements Closeable {
                 agent.lastEventSeq = seq;
             }
             wake();
-            ObjectNode response = JSON.createObjectNode().put("ackedEventSeq", skipAcks ? before : agent.lastEventSeq);
+            if (!skipAcks) agent.ackedEventSeq = agent.lastEventSeq;
+            ObjectNode response = JSON.createObjectNode().put("ackedEventSeq", agent.ackedEventSeq);
             long cursor = agent.lastPoll == null ? Long.MAX_VALUE : agent.lastPoll.get("instructionCursor").asLong();
             response.set("instructions", pending(agent, cursor));
             return json("events.response", response);
