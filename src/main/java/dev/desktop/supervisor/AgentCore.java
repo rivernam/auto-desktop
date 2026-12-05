@@ -66,6 +66,7 @@ final class AgentCore implements Closeable {
     private boolean syncRequested = true;
     private boolean restartWorkerRequested;
     private boolean replaying;
+    private final List<Runnable> listeners = new ArrayList<>();
 
     private AgentCore(Path stateDir, Clock clock) {
         this.clock = clock;
@@ -210,9 +211,14 @@ final class AgentCore implements Closeable {
         commit(records);
     }
 
+    /**
+     * Forgets the server identity: cursor, report numbering and unsent reports start over. Runs
+     * still waiting were ordered under the old identity and are canceled, not carried over.
+     */
     synchronized void resetIdentity(String newAgentIdOrNull) {
         if (halted()) return;
         ArrayNode records = records();
+        cancelQueued(records, "AGENT_BLOCKED");
         ObjectNode record = records.addObject().put("k", "identityReset");
         if (newAgentIdOrNull != null) record.put("agentId", newAgentIdOrNull);
         commit(records);
@@ -320,6 +326,19 @@ final class AgentCore implements Closeable {
     }
 
     // ---- reads ------------------------------------------------------------------------------
+
+    /**
+     * Called after every journal line, while the core's lock is held: a listener only signals
+     * another thread and returns.
+     */
+    synchronized void onChange(Runnable listener) {
+        listeners.add(listener);
+    }
+
+    /** The state field of a poll request. */
+    synchronized String pollState() {
+        return blocked() ? "BLOCKED" : current != null ? "RUNNING" : "IDLE";
+    }
 
     synchronized boolean corrupt() {
         return corrupt;
@@ -441,6 +460,7 @@ final class AgentCore implements Closeable {
             throw new UncheckedIOException(e);
         }
         for (JsonNode record : records) apply(record);
+        for (Runnable listener : listeners) listener.run();
     }
 
     private Reason reason(String code, String stepId) {

@@ -28,6 +28,11 @@ final class FakeWorker implements WorkerPort {
     private long generation = 1;
     private int next = 1;
 
+    @Override
+    public String status() {
+        return "UP";
+    }
+
     String addWindow(int pid, String title) {
         String id = "w" + next++;
         windows.add(new Window(id, pid, title));

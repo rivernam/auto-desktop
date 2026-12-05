@@ -6,6 +6,11 @@ import java.util.Set;
 
 /** The execution worker as the step runner sees it: one request, one answer. */
 interface WorkerPort {
+    /** The worker field of a poll request: UP, DOWN, RESTARTING or STOPPED. */
+    default String status() {
+        return "STOPPED";
+    }
+
     /** Goes up by one each time a worker process is started. */
     long generation();
 

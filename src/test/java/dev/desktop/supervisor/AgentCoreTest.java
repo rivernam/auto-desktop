@@ -368,4 +368,44 @@ class AgentCoreTest {
             assertTrue(ContractExamplesTest.schemaFor("events.request").validate(body).isEmpty(), event.toString());
         }
     }
+
+    @Test
+    void listenerRunsAfterEachCommittedLine() {
+        int[] calls = {0};
+        core.onChange(() -> calls[0]++);
+        core.onInstructions(list(run(1, "r1"), run(2, "r2")));
+        assertEquals(2, calls[0]);
+        // Nothing is written for an instruction that was already recorded.
+        core.onInstructions(list(run(1, "r1")));
+        core.onAssignment(ASSIGNED);
+        assertEquals(2, calls[0]);
+    }
+
+    @Test
+    void resetIdentityCancelsQueuedRuns() {
+        core.onAssignment(ASSIGNED);
+        core.recordIdentity("agent-1");
+        core.onInstructions(list(run(1, "r1"), run(2, "r2")));
+        core.resetIdentity(null);
+        assertTrue(core.queuedRunIds().isEmpty());
+        assertFalse(core.agentId().isPresent());
+        assertEquals(0, core.instructionCursor());
+        // Reports of the old identity are not sent under a new one.
+        assertTrue(events(core).isEmpty());
+        // The run IDs stay known.
+        core.onInstructions(list(run(1, "r1")));
+        assertEquals(List.of("instructionRejected 1 DUPLICATE_RUN"), events(core));
+    }
+
+    @Test
+    void pollStateFollowsTheCore() {
+        assertEquals("IDLE", core.pollState());
+        core.onAssignment(ASSIGNED);
+        core.onInstructions(list(run(1, "r1")));
+        assertEquals("IDLE", core.pollState());
+        core.startRun("r1");
+        assertEquals("RUNNING", core.pollState());
+        core.setBlocked(true);
+        assertEquals("BLOCKED", core.pollState());
+    }
 }
