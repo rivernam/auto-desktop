@@ -179,4 +179,94 @@ class SupervisorTest {
         System.out.println("delivery of 100 instructions: slowest " + slowest + " ms, mean " + total / 100 + " ms");
         assertTrue(slowest < 1000, "slowest delivery " + slowest + " ms");
     }
+
+    @Test
+    void revokedTokenWaitsForTheRunningRun() throws Exception {
+        String agent = fixture.start();
+        boolean[] revoked = {false};
+        fixture.worker.onAct(act -> {
+            if (revoked[0]) return;
+            revoked[0] = true;
+            fixture.server.revoke(agent);
+            try {
+                // The agent has seen the revocation while this run is still in its first step.
+                await(() -> fixture.supervisor.core().blocked(), 10000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        fixture.run(agent, "r1");
+        fixture.run(agent, "r2");
+        assertTrue(fixture.server.awaitAgents(2, 20000));
+        String journal = new String(java.nio.file.Files.readAllBytes(fixture.stateDir.resolve("journal.ndjson")),
+                StandardCharsets.UTF_8);
+        assertTrue(journal.contains("\"runId\":\"r1\",\"state\":\"SUCCEEDED\""), "r1 ran to its end");
+        assertTrue(journal.contains("\"runId\":\"r2\",\"state\":\"CANCELED\""), "r2 was canceled");
+        assertTrue(journal.indexOf("\"state\":\"SUCCEEDED\"") < journal.indexOf("identityReset"));
+        assertEquals(2, fixture.worker.acts().size());
+        String renewed = fixture.server.lastAgentId();
+        assertTrue(fixture.server.awaitPoll(renewed, poll -> poll.get("state").asText().equals("IDLE"), 10000));
+        assertEquals(0, fixture.server.lastPoll(renewed).get("instructionCursor").asLong());
+        Thread.sleep(500);
+        // Reports that the old agent could not send are not sent under the new identity.
+        assertFalse(fixture.received(renewed).stream().anyMatch(e -> e.contains(" r1 ") || e.contains(" r2 ")));
+    }
+
+    @Test
+    void corruptJournalOnlyPolls() throws Exception {
+        String agent = fixture.start();
+        fixture.run(agent, "r1");
+        assertTrue(fixture.awaitState(agent, "r1", "SUCCEEDED"));
+        assertTrue(await(() -> fixture.supervisor.core().pendingEvents(10).isEmpty(), 5000));
+        fixture.supervisor.close();
+        Path journal = fixture.stateDir.resolve("journal.ndjson");
+        List<String> lines = new ArrayList<>(java.nio.file.Files.readAllLines(journal));
+        lines.set(2, "{\"damaged");
+        java.nio.file.Files.write(journal, (String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8));
+        long size = java.nio.file.Files.size(journal);
+
+        fixture.worker = SupervisorFixture.newWorker();
+        assertEquals(agent, fixture.start());
+        assertTrue(fixture.server.awaitPoll(agent, poll -> poll.get("state").asText().equals("BLOCKED"), 10000));
+        long cursor = fixture.server.lastPoll(agent).get("instructionCursor").asLong();
+        int reportRequests = fixture.server.eventRequestCount(agent);
+        int polls = fixture.server.pollCount(agent);
+        fixture.run(agent, "r2");
+        assertTrue(await(() -> fixture.server.pollCount(agent) >= polls + 3, 10000));
+        assertEquals(cursor, fixture.server.lastPoll(agent).get("instructionCursor").asLong());
+        assertEquals(reportRequests, fixture.server.eventRequestCount(agent));
+        assertTrue(fixture.worker.acts().isEmpty());
+        assertEquals(size, java.nio.file.Files.size(journal));
+    }
+
+    @Test
+    void assignmentChangeCancelsQueuedAndResyncs() throws Exception {
+        String agent = fixture.start();
+        assertTrue(fixture.server.awaitEvent(agent, e -> e.path("type").asText().equals("scenarioSynced"), 10000));
+        com.fasterxml.jackson.databind.node.ObjectNode other = (com.fasterxml.jackson.databind.node.ObjectNode)
+                Json.MAPPER.readTree(SupervisorFixture.TWO_CLICKS);
+        fixture.server.addScenario(Scenarios.bytes(other.put("scenarioId", "other").put("equipmentModel", "M2")));
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        boolean[] held = {false};
+        fixture.worker.onAct(act -> {
+            if (held[0]) return;
+            held[0] = true;
+            fixture.server.assign(agent, "E2", "M2", "MAIN");
+            try {
+                release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        fixture.run(agent, "r1");
+        fixture.run(agent, "r2");
+        assertTrue(fixture.awaitState(agent, "r2", "CANCELED"));
+        release.countDown();
+        // The run that was in progress goes on to its end.
+        assertTrue(fixture.awaitState(agent, "r1", "SUCCEEDED"));
+        assertTrue(fixture.received(agent).contains("runStateChanged r2 CANCELED ASSIGNMENT_CHANGED"));
+        assertTrue(fixture.server.awaitEvent(agent, e -> e.path("scenarioId").asText().equals("other"), 10000));
+        assertTrue(await(() -> !java.nio.file.Files.exists(fixture.stateDir.resolve("scenarios/s/1.json")), 5000));
+        assertEquals(List.of(), fixture.server.contractViolations());
+    }
 }

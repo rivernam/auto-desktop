@@ -67,6 +67,28 @@
         <version>3.5.4</version>
       </plugin>
       <plugin>
+        <!-- The mock server lives in the test sources and never enters desktop-agent.jar. It is
+             packaged on its own and run with: java -cp desktop-agent.jar:mock-server.jar ... -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+        <executions>
+          <execution>
+            <id>mock-server</id>
+            <phase>package</phase>
+            <goals><goal>jar</goal></goals>
+            <configuration>
+              <classesDirectory>${project.build.testOutputDirectory}</classesDirectory>
+              <includes><include>dev/desktop/mockserver/**</include></includes>
+              <excludes><exclude>dev/desktop/mockserver/*Test.class</exclude></excludes>
+              <!-- finalName + "-" + classifier = mock-server.jar -->
+              <finalName>mock</finalName>
+              <classifier>server</classifier>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
         <version>3.6.1</version>
